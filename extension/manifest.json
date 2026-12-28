@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Rivu",
+  "version": "0.3.0",
+  "version_name": "0.3.0 Windows preview",
+  "description": "在 Edge 普通窗口为本地代理添加直连例外，按需切换校园和家庭配置。",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvxGsKZpWVLaIISGK9OW5axe2u2e81h6ZXP113S0/XB2TwuVjlN+EzcQW2wfCwCDg6FapiAy1viPHKMY4c3YDV6qLqmxN3NrVk6HPSGOsmgLBTv3K+iQXwIapU5ZglW2nzmc7Chwp5asyOoaI3bZ1bf+bfQfLhuWY2ees047wF8H5eNOTJubs57ISwUYR5M2gw852bISWqR8VTzkRaQGv+YudNCTvirMBtuHxb+PJjLsEOjUT+0ox1qtTdVhQj9BeTFi6z7rJNYxMGh/0w+Y+gwabW5fyp29SwmVNw5moT8bvuNIbeHwRH+ZXZTknSI+TDMEUuY2h2qPuIzEjJc7gLwIDAQAB",
+  "permissions": [
+    "proxy",
+    "storage"
+  ],
+  "optional_permissions": [
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "options_page": "settings.html",
+  "action": {
+    "default_title": "Rivu",
+    "default_popup": "popup.html"
+  },
+  "incognito": "not_allowed",
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+  }
+}
