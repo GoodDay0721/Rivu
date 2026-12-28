@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rivu · 分流设置</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="settings.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap row">
+  <div class="brand"><img src="icons/48.png" alt="">Rivu</div>
+  <span class="pill" id="status" role="status">正在读取</span>
+</div></header>
+<main class="wrap" id="app">
+  <div class="intro"><h1>分流设置</h1>
+    <p>选定哪些地址跳过浏览器代理。设置对 Edge 所有普通窗口生效，实际出口由系统路由决定。</p>
+  </div>
+  <div class="layout">
+    <div class="column">
+      <section>
+        <h2>连接方式</h2>
+        <div class="switcher">
+          <label><input type="radio" name="mode" value="manual" checked>手动填写</label>
+          <label><input type="radio" name="mode" value="auto">自动识别</label>
+        </div>
+        <div id="manual">
+          <label for="port">本机 HTTP 代理</label>
+          <div class="address"><code>127.0.0.1</code><span>:</span><input id="port" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="端口"></div>
+          <p class="note">固定配置会替代 Edge 当前代理，不会继承系统例外或自动更换端口。请先补齐所需例外。代理停止后，其他网站可能无法加载。</p>
+        </div>
+        <div id="auto" hidden>
+          <p>需要安装 Rivu 本机组件并授权通信。组件只读本机代理，保留支持的例外。当前 Windows 版识别 BoostNet。</p>
+          <button id="preview">授权并预览现有例外</button>
+          <p class="note">系统代理关闭、组件断开或不兼容时恢复跟随系统，可能直接联网。</p>
+          <p class="small" id="previewResult" role="status"></p>
+          <details id="original" hidden><summary>系统原有例外</summary><pre id="origins"></pre></details>
+        </div>
+      </section>
+      <section>
+        <h2>匹配预览</h2>
+        <label for="host">主机名或 IPv4 地址</label>
+        <div class="row gap"><input id="host" placeholder="course.zju.edu.cn" autocomplete="off" spellcheck="false"><button id="check">检查</button></div>
+        <p id="result" role="status">只检查右侧配置草稿，不发起网络请求。</p>
+      </section>
+    </div>
+    <section class="rules">
+      <div class="row"><h2>直连配置</h2><button id="add" class="link">＋ 新建配置</button></div>
+      <label for="profiles">当前配置</label>
+      <div class="row gap"><select id="profiles"></select><button id="remove" class="quiet">删除</button></div>
+      <label for="name">配置名称</label>
+      <input id="name" maxlength="32">
+      <div class="row"><label for="rules">直连规则</label><span id="count" class="small"></span></div>
+      <textarea id="rules" rows="7" spellcheck="false" placeholder="nas.home&#10;*.example.org&#10;192.168.1.0/24"></textarea>
+      <p>每行一个域名、IPv4 地址或网段。*.example.org 不含根域。网段只匹配直接输入的 IP 地址。</p>
+      <div class="row"><button id="campus" class="link">添加浙大模板</button><button id="undo" class="link">撤销未保存修改</button></div>
+      <p class="small" id="diff"></p>
+    </section>
+  </div>
+  <section class="actions">
+    <div class="row gap"><div><strong id="summary">正在加载配置</strong>
+      <p id="feedback" role="status">切换 Wi-Fi 后配置仍会生效。请仅添加可信地址。</p></div>
+      <div class="row gap"><button id="pause">保存并暂停</button><button id="apply" class="primary">保存并启用</button></div>
+    </div>
+  </section>
+  <footer>Rivu · 本地存储，无遥测。不会修改 Windows 系统代理，也不提供断网保护或校外访问权。</footer>
+</main>
+</body></html>

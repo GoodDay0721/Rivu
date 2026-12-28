@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Rivu</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body class="popup">
+  <div class="row"><div class="brand"><img src="icons/48.png" alt="">Rivu</div><button class="link" id="open">设置 ↗</button></div>
+  <section id="card">
+    <div class="row"><span id="state" class="pill" role="status">正在读取</span>
+      <button class="switch" id="toggle" role="switch" aria-label="启用 Rivu" aria-checked="false" disabled><span></span></button>
+    </div>
+    <h2 id="current"></h2><p id="address" class="mono"></p>
+    <p id="hint"></p>
+    <button id="retry" hidden>重新检查</button>
+  </section>
+  <label for="profiles">切换配置</label>
+  <select id="profiles"></select>
+  <p id="rules" class="mono"></p>
+  <button id="use" class="primary" hidden>在普通窗口应用此配置</button>
+  <p id="feedback" role="alert"></p>
+</body>
+</html>
