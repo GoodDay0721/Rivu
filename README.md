@@ -2,7 +2,7 @@
 
 在 Microsoft Edge 普通窗口为本机代理配置直连例外。适用于已连接本地网络，想继续使用现有代理访问其他网站的人。Rivu 不提供代理服务器、VPN 或校园网访问权。
 
-**0.3.0 · Windows 开发预览**　[开发计划](docs/Rivu-Development-Plan.md) · [测试记录](docs/Validation.md) · [Linux 交接](docs/Linux-Handoff.md) · [隐私说明](PRIVACY.md) · [MIT](LICENSE)
+**0.3.0 · Windows 和 Ubuntu 开发预览**　[开发计划](docs/Rivu-Development-Plan.md) · [测试记录](docs/Validation.md) · [Ubuntu 试用和验证](native/linux/README.md) · [隐私说明](PRIVACY.md) · [MIT](LICENSE)
 
 ![Rivu 设置页，使用测试代理演示浙大配置](docs/images/settings.png)
 
@@ -12,6 +12,7 @@
 |---|---|---|
 | 手动填写 | 已知 127.0.0.1 上的 HTTP 代理端口，只安装扩展 | 浏览器代理改为固定配置，原有系统例外需要自行补齐。端口变化后需更新或暂停 |
 | 自动识别 | Windows 11 x64，BoostNet 单一本机 HTTP 代理，另装本机组件 | 读取端口并追加规则，保留支持的例外。自动代理、未知进程或配置不兼容时不接管。真实安装联测尚待验证 |
+| 自动识别 | Ubuntu 24.04 GNOME，另装本机组件 | 只读跟随同端口的本机 HTTP 和 HTTPS 设置，可选 SOCKS5。仅支持 6268 和 7897 |
 
 可以新建、切换、编辑和删除配置。内置浙江大学和空白模板。支持精确域名、子域通配符、IPv4 和网段。匹配预览仅核对草稿，不发送网络请求。网段规则只针对网址中的 IP 字面量；企业策略、系统路由、强制隧道和 DNS 仍然生效。尚无 Wi-Fi 自动切换或联网诊断。
 
@@ -19,7 +20,7 @@
 
 1. 请用**独立的 Edge 测试配置**。保留日常的 ZJU-Edge，不要在同一配置中同时启用两个代理扩展。
 2. 克隆仓库或解压源码，在 edge://extensions/ 打开开发人员模式，选择“加载解压缩的扩展”，选中仓库中的 **extension** 目录。纯扩展无需构建和额外依赖。
-3. 点击图标打开设置，初次安装默认暂停。填写端口，核对需要直连的域名并保存启用。想使用增强模式，请先阅读 [Windows 试用和回退说明](docs/Windows-Preview.md)。
+3. 点击图标打开设置，初次安装默认暂停。填写端口，核对需要直连的域名并保存启用。想使用增强模式，请先阅读 [Windows 试用和回退说明](docs/Windows-Preview.md) 或 [Ubuntu 试用和回退说明](native/linux/README.md)。
 4. 随时可在弹窗暂停。代理覆盖影响当前用户配置的所有普通窗口。跟随系统时流量可能直接联网，不提供断网保护。离开当前网络时请核对配置。
 
 ## 开发
@@ -36,6 +37,6 @@
 | extension | 设置页、弹窗、授权、浏览器入口 |
 | native/windows | Windows 只读状态采集、v1 消息、用户级安装与移除 |
 | tests/fixtures | Windows 和 GNOME 共用的匿名消息样例 |
-| native/linux | 预留给 M4，当前未实现 |
+| native/linux | GNOME 只读状态采集、用户级安装与移除、Ubuntu 验证记录 |
 
 Rivu 源于 [GoodDay0721/ZJU-Edge](https://github.com/GoodDay0721/ZJU-Edge/tree/7c6b45109154f76e2e544d4821a2e5f53ec02d74) 的校园网场景。两者独立安装和维护。非浙江大学、微软或代理软件厂商官方项目。
