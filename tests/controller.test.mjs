@@ -9,7 +9,7 @@ const active={v:1,kind:'active',adapter:'boostnet',port:5001,bypass:['localhost'
 const auto={...defaults(),enabled:true,mode:'auto'};
 const manual={...defaults(),enabled:true,port:5002};
 
-function fixture(config,grant=true,timeout=5000) {
+function fixture(config,grant=true,timeout=5000,backoffs=[]) {
   let saved={config}, info=system;
   const ports=[],logs=[],history=[];
   const event=()=>{let callback;return {addListener:f=>callback=f,emit:(...args)=>callback(...args)};};
@@ -35,7 +35,7 @@ function fixture(config,grant=true,timeout=5000) {
       ports.push(port);return port;
     }}
   };
-  const c=createController(api,r=>history.push(r.status.kind),timeout);
+  const c=createController(api,r=>history.push(r.status.kind),timeout,backoffs);
   const read=()=>c.request({type:'read'});
   const save=async settings=>c.request({type:'save',revision:(await read()).revision,settings});
   return {c,api,read,save,ports,logs,history,get:()=>info,store:()=>saved,
@@ -150,5 +150,45 @@ test('OS changes after pause cannot restore old proxy',async()=>{
   await f.send(active);
   await f.save({...auto,enabled:false});
   assert.equal(await f.send({...active,port:5101}),'paused');
+  assert.deepEqual(f.get(),system);
+});
+
+test('bounded retries accept a replacement snapshot, never resurrect after pause',async()=>{
+  const f=fixture(auto,true,200,[10,20]);
+  await f.c.init();
+  await f.send(active);
+  f.ports[0].onDisconnect.emit();
+  assert.equal((await f.read()).status.kind,'offline');
+  assert.deepEqual(f.get(),system);
+  await wait(25);
+  assert.equal(f.ports.length,2);
+  assert.equal(await f.send({...active,port:5555}),'active');
+  assert.equal(f.get().value.rules.singleProxy.port,5555);
+  f.ports[1].onDisconnect.emit();
+  await f.save(defaults());
+  await wait(40);
+  assert.equal(f.ports.length,2);
+  assert.deepEqual(f.get(),system);
+});
+
+test('repeated host crashes stop after the configured retry budget',async()=>{
+  const f=fixture(auto,true,200,[8]);
+  await f.c.init();
+  for (let i=0;i<2;i++) {
+    assert.equal(await f.send(active),'active');
+    f.ports.at(-1).onDisconnect.emit();
+    await f.read();
+    await wait(30);
+  }
+  assert.equal(f.ports.length,2);
+  assert.equal((await f.read()).status.kind,'offline');
+  assert.deepEqual(f.get(),system);
+});
+
+test('invalid native packet releases an earlier setting',async()=>{
+  const f=fixture(auto);
+  await f.c.init();
+  await f.send(active);
+  assert.equal(await f.send(null),'incompatible');
   assert.deepEqual(f.get(),system);
 });

@@ -10,16 +10,18 @@ const grant={permissions:['nativeMessaging']};
 
 // One serializer for user actions, startup, OS updates and browser callbacks.
 // This prevents a late reply from a disconnected native host reviving a paused profile.
-export function createController(api, notify, timeout=6000) {
+export function createController(api, notify, timeout=6000, backoffs=[1200,3500,9000]) {
   const proxy=api.proxy.settings;
   const get=()=>proxy.get({incognito:false});
   const clear=()=>proxy.clear({scope});
   let cfg=defaults(), revision='initial', status={kind:'paused'}, raw=null;
-  let pipe=null, timer, tail=Promise.resolve(), broken=false;
+  let pipe=null, timer, retryTimer, generation=0, tail=Promise.resolve(), broken=false;
   const read=()=>({settings:cfg,revision,status});
   function publish(next) { status=next; notify(read()); }
   function disconnect() {
     clearTimeout(timer);
+    clearTimeout(retryTimer);
+    generation++;
     const old=pipe;
     pipe=null;
     raw=null;
@@ -76,7 +78,7 @@ export function createController(api, notify, timeout=6000) {
     }
     publish({...next,kind:'active'});
   }
-  async function start() {
+  async function start(attempt=0) {
     disconnect();
     if (!cfg.enabled || cfg.mode==='manual') return reconcile();
     const info=await get();
@@ -90,16 +92,23 @@ export function createController(api, notify, timeout=6000) {
       if (pipe!==active) return;
       disconnect();
       await reconcile();
+      // Bound reconnects even when a failing host emits one packet and exits.
+      const stamp=generation;
+      if (attempt<backoffs.length && status.kind==='offline') {
+        retryTimer=setTimeout(()=>enqueue(async()=>{
+          if (stamp===generation && !pipe && cfg.enabled && cfg.mode==='auto') await start(attempt+1);
+        }),backoffs[attempt]);
+      }
     });
     timer=setTimeout(gone,timeout);
     active.onDisconnect.addListener(()=>{
       void api.runtime.lastError;
-      if (pipe===active) { pipe=null; raw=null; clearTimeout(timer); enqueue(reconcile); }
+      if (pipe===active) gone();
     });
     active.onMessage.addListener(data=>enqueue(async()=>{
       if (pipe!==active) return;
       clearTimeout(timer);
-      raw=data;
+      raw=data??{};
       await reconcile();
     }));
   }
