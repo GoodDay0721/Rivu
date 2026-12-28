@@ -21,9 +21,11 @@ export async function until(fn, message = 'Condition timed out', timeout = 10000
 async function connect(url) {
   const socket = new WebSocket(url);
   const pending = new Map();
+  const listeners = new Map();
   let counter = 0;
   socket.onmessage = ({data}) => {
-    const {id, result, error} = JSON.parse(data);
+    const {id, result, error, method, params} = JSON.parse(data);
+    if (listeners.has(method)) listeners.get(method)(params);
     if (!pending.has(id)) return;
     pending.get(id)(error, result);
     pending.delete(id);
@@ -54,7 +56,7 @@ async function connect(url) {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
     return r.result?.value;
   };
-  return {send, js, disconnect:()=>socket.close()};
+  return {send, js, on:(method, listener)=>listeners.set(method,listener), disconnect:()=>socket.close()};
 }
 
 export function newProfile() {
