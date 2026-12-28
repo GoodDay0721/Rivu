@@ -1,0 +1,14 @@
+/dist/
+/.local/
+/build/
+*.exe
+*.zip
+*.pem
+*.key
+*.log
+.env*
+node_modules/
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
