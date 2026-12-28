@@ -1,0 +1,89 @@
+[
+  {
+    "label": "BoostNet local",
+    "raw": {
+      "v": 1,
+      "kind": "active",
+      "adapter": "boostnet",
+      "port": 18765,
+      "bypass": [
+        "localhost",
+        "*.example.org",
+        "10.*",
+        "172.2*",
+        "<local>"
+      ]
+    },
+    "expected": "apply"
+  },
+  {
+    "label": "already covered",
+    "raw": {
+      "v": 1,
+      "kind": "active",
+      "adapter": "boostnet",
+      "port": 18765,
+      "bypass": [
+        "localhost",
+        "ZJU.EDU.CN",
+        "*.zju.edu.cn"
+      ]
+    },
+    "expected": "covered"
+  },
+  {
+    "label": "GNOME with SOCKS",
+    "raw": {
+      "v": 1,
+      "kind": "active",
+      "adapter": "gnome",
+      "port": 6268,
+      "socks": true,
+      "bypass": [
+        "localhost",
+        "*.example.org",
+        "10.0.0.0/8"
+      ]
+    },
+    "expected": "apply"
+  },
+  {
+    "label": "GNOME HTTP only",
+    "raw": {
+      "v": 1,
+      "kind": "active",
+      "adapter": "gnome",
+      "port": 7897,
+      "socks": false,
+      "bypass": [
+        "::1"
+      ]
+    },
+    "expected": "apply"
+  },
+  {
+    "label": "off",
+    "raw": {
+      "v": 1,
+      "kind": "off"
+    },
+    "expected": "off"
+  },
+  {
+    "label": "unknown automatic proxy",
+    "raw": {
+      "v": 1,
+      "kind": "unsupported",
+      "reason": "automatic"
+    },
+    "expected": "unsupported"
+  },
+  {
+    "label": "unsupported version",
+    "raw": {
+      "v": 2,
+      "kind": "off"
+    },
+    "expected": "incompatible"
+  }
+]
