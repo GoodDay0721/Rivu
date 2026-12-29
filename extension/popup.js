@@ -11,6 +11,9 @@ function preview() {
 function render(snapshot) {
   last=snapshot;
   const {settings:cfg,status:s}=snapshot;
+  const fresh=snapshot.revision==='initial' && !cfg.enabled;
+  $('welcome').hidden=!fresh;
+  $('controls').hidden=fresh;
   paint($('state'),s);
   $('current').textContent=cfg.profiles.find(p=>p.id===cfg.selected).name;
   $('toggle').setAttribute('aria-checked',String(cfg.enabled));
@@ -39,5 +42,6 @@ $('use').onclick=()=>change(true,$('profiles').value);
 $('profiles').onchange=preview;
 $('retry').onclick=()=>invoke('retry');
 $('open').onclick=()=>chrome.runtime.openOptionsPage();
+$('setup').onclick=$('open').onclick;
 watch(render);
 invoke('read');

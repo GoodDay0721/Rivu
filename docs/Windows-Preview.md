@@ -1,6 +1,6 @@
-# Rivu 0.3.0 · Windows 11 x64 开发预览
+# Rivu 0.4.0 · Windows 11 x64 开发预览
 
-这个包用于测试。它不是商店签名版，Windows 组件也没有代码签名。当前只验证了真实 Windows 组件读取、浏览器独立测试和本机快照回放。真实注册后的 Edge 通信和用户授权仍需人工验收。
+此包供开发测试，Windows 本机组件未签名。已在独立 Edge 配置中验证真实通信注册和校园网入口，未验证登录后视频和商店身份。请从可信来源获取并核对校验值。遇到系统安全警告请勿绕过防护。
 
 ## 先保护日常配置
 
@@ -16,7 +16,7 @@
 
 - 本机组件只识别 Windows 的单一 127.0.0.1 HTTP 代理，且该 IPv4 监听进程的文件名为 BoostNetCore.exe。文件名检查不能验证发布者身份。PAC、自动检测、分协议、未知代理或不支持的例外会导致扩展不接管。不会配置系统 VPN、DNS 或 TUN。
 - 切勿将“直连规则已生效”当成登录或视频播放成功。无校园网络访问权时不能打开受限资源。网段只匹配网址中直接填写的 IPv4。
-- 暂停扩展并在测试配置中移除。若安装了本机组件，先确认没有其他测试配置正在使用它，在解压目录的 PowerShell 中运行 .\Rivu-Windows.exe --remove 并确认。请保留原包用于卸载。不会自动移除任何其他扩展或注册。
+- 暂停扩展并在测试配置中移除。若安装了本机组件，确认其他配置没有在使用它，再次双击原包的 Rivu-Windows.exe，选择“否”进入卸载并确认。也可以在解压目录的 PowerShell 中运行 .\Rivu-Windows.exe --remove 并确认。请保留原包用于卸载。
 - 开发主机注册在 HKCU 下的 SOFTWARE\Microsoft\Edge\NativeMessagingHosts\io.github.goodday0721.rivu_dev。安装目录为 %LOCALAPPDATA%\Rivu-Dev。此版本仅接受扩展 ID bjnpegckepbnjppipgalmghbopibmoje。
 - 如果反馈异常，请记录系统、Edge、代理客户端版本和 Rivu 状态，勿提交真实例外清单、个人配置、登录信息或敏感截图。
 

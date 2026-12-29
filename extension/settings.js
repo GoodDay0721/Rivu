@@ -42,6 +42,10 @@ function load(snapshot) {
   saved=snapshot.settings;
   draft=structuredClone(saved);
   revision=snapshot.revision;
+  $('heading').textContent=revision==='initial'?'设置你的第一条直连规则':'分流设置';
+  $('intro').textContent=revision==='initial'?
+    '先选择连接方式，再核对要直连的地址。点击「保存并启用」后，设置将应用于当前 Edge 配置的所有普通窗口。':
+    '指定地址会跳过浏览器代理。切换 Wi-Fi 后规则仍会生效，出校或离家时请检查当前配置。';
   paint($('status'),snapshot.status);
   draw();
 }
@@ -78,6 +82,16 @@ async function save(enabled) {
 }
 
 const init=async()=>{
+  $('version').textContent=chrome.runtime.getManifest().version;
+  const {os}=await chrome.runtime.getPlatformInfo();
+  const supported=['win','linux'].includes(os);
+  const label=os==='win'?'Windows 11 x64 的 BoostNet':os==='linux'?'Ubuntu GNOME 的手动回环代理':'当前平台';
+  $('support').textContent=supported?
+    '支持'+label+'。另装本机组件并授权后，Rivu 可读取代理端口和原有例外。预览不会修改设置。':
+    '当前平台尚无本机组件，请使用手动填写。';
+  $('guide').hidden=$('preview').disabled=!supported;
+  $('guide').href+='/'+'blob/main/'+(os==='win'?'docs/Windows-Preview.md':'native/linux/README.md');
+  document.querySelector('[value="auto"]').disabled=!supported;
   load(await send('read'));
   watch(snapshot=>{
     paint($('status'),snapshot.status);

@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Rivu",
-  "version": "0.3.0",
-  "version_name": "0.3.0 Windows preview",
-  "description": "在 Edge 普通窗口为本地代理添加直连例外，按需切换校园和家庭配置。",
+  "version": "0.4.0",
+  "version_name": "0.4.0 Preview",
+  "description": "为 Microsoft Edge 普通窗口中的本机代理添加直连例外，切换校园或家庭配置。支持手动填写，自动识别需另装本机组件。",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvxGsKZpWVLaIISGK9OW5axe2u2e81h6ZXP113S0/XB2TwuVjlN+EzcQW2wfCwCDg6FapiAy1viPHKMY4c3YDV6qLqmxN3NrVk6HPSGOsmgLBTv3K+iQXwIapU5ZglW2nzmc7Chwp5asyOoaI3bZ1bf+bfQfLhuWY2ees047wF8H5eNOTJubs57ISwUYR5M2gw852bISWqR8VTzkRaQGv+YudNCTvirMBtuHxb+PJjLsEOjUT+0ox1qtTdVhQj9BeTFi6z7rJNYxMGh/0w+Y+gwabW5fyp29SwmVNw5moT8bvuNIbeHwRH+ZXZTknSI+TDMEUuY2h2qPuIzEjJc7gLwIDAQAB",
   "permissions": [
     "proxy",

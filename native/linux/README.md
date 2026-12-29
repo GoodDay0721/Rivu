@@ -4,7 +4,7 @@
 
 ## 安装和回退
 
-1. 将仓库或扩展包的 extension 目录放到长期保留的本地目录。在 edge://extensions/ 开启开发人员模式，加载解压缩的扩展，选择直接含 manifest.json 的 extension 目录。沿用 0.3.0 的公钥和清单，版本名称仍含 Windows preview。开发 ID 应为 bjnpegckepbnjppipgalmghbopibmoje。
+1. 将仓库或扩展包的 extension 目录放到长期保留的本地目录。在 edge://extensions/ 开启开发人员模式，加载解压缩的扩展，选择直接含 manifest.json 的 extension 目录。0.4.0 沿用原公钥，开发 ID 应为 bjnpegckepbnjppipgalmghbopibmoje。
 2. 如需自动识别，在本文件所在目录打开终端，普通用户运行 `/usr/bin/python3 -I install.py`。安装完成后可删除本机组件下载目录。请保留 Edge 加载的 extension 目录。更新时先暂停、关闭 Edge，再从新版目录重复安装。
 3. 扩展初始暂停。在设置页选自动识别，仅在愿意授权本机通信时继续。预览端口和原有例外，核对配置后启用。若未授权仍可手动设置端口，手动模式不会复制系统例外。
 4. 要回退，先暂停，确认已跟随系统，移除测试配置里的扩展并关闭 Edge。运行 `/usr/bin/python3 -I ~/.local/share/rivu-dev/install.py --remove`。仅删除本机组件不会停用手动模式。若原文件被改动、目录或注册冲突，请保留现场并检查冲突，不要强制覆盖。

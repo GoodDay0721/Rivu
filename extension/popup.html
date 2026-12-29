@@ -8,6 +8,13 @@
 </head>
 <body class="popup">
   <div class="row"><div class="brand"><img src="icons/48.png" alt="">Rivu</div><button class="link" id="open">设置 ↗</button></div>
+  <section id="welcome" hidden>
+    <span class="pill">尚未启用</span>
+    <h2>保留代理，指定网站直连</h2>
+    <p>填写本机代理端口，或安装组件自动识别。确认直连地址后，再启用当前配置。</p>
+    <button class="primary" id="setup">设置第一个配置 →</button>
+  </section>
+  <div id="controls" hidden>
   <section id="card">
     <div class="row"><span id="state" class="pill" role="status">正在读取</span>
       <button class="switch" id="toggle" role="switch" aria-label="启用 Rivu" aria-checked="false" disabled><span></span></button>
@@ -20,6 +27,7 @@
   <select id="profiles"></select>
   <p id="rules" class="mono"></p>
   <button id="use" class="primary" hidden>在普通窗口应用此配置</button>
+  </div>
   <p id="feedback" role="alert"></p>
 </body>
 </html>

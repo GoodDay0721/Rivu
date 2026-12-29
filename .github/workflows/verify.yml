@@ -1,0 +1,60 @@
+name: Cross-platform checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Shared rules and controller
+        run: node --test tests/*.test.mjs
+      - name: Install GNOME test schemas
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y python3-gi gsettings-desktop-schemas
+      - name: Read-only GNOME host and temporary installer tests
+        run: /usr/bin/python3 -I tests/linux.py
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: native/windows/go.mod
+          cache: false
+      - name: Test, vet and build Windows preview
+        shell: pwsh
+        run: ./scripts/build-windows.ps1
+      - name: Edge restart and proxy control
+        run: node tests/m0.mjs
+      - name: Edge manual profiles with local test proxy
+        run: node tests/edge-manual.mjs
+      - name: Host framing and wrong-origin rejection
+        run: node tests/edge-windows.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push'
+        with:
+          name: windows-preview
+          path: dist/Rivu-Windows-*
+          if-no-files-found: error
+          retention-days: 7

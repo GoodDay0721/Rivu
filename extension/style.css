@@ -67,3 +67,20 @@ footer{text-align:center;margin:18px 0 28px}
 .switch[aria-checked=true] span{transform:translateX(18px)}
 @media(max-width:740px){.layout{grid-template-columns:minmax(0,1fr)}.actions>.row{align-items:start;flex-direction:column}.wrap{width:calc(100% - 24px)}section{padding:16px}.actions{padding:16px}}
 @media(prefers-reduced-motion:reduce){.switch span{transition:none}}
+.brand #version{color:var(--soft);font:500 12px/1.2 Consolas,monospace;letter-spacing:0;align-self:end;margin-bottom:3px}
+.step{display:inline-grid;place-items:center;width:24px;height:24px;margin-right:9px;border-radius:8px;color:var(--sea);background:var(--wash);font:700 13px/1 "Segoe UI",sans-serif;vertical-align:2px}
+.help,a{font-size:13px;color:var(--sea);text-underline-offset:3px}
+.help{display:block;margin:6px 0}
+#setup{width:100%;margin-top:16px}
+#welcome h2{font-size:18px}
+.switcher label:has(:disabled){opacity:.55;cursor:not-allowed}
+.popup h2,.actions strong{overflow-wrap:anywhere}
+.actions>.row>div:first-child{min-width:0}
+#original{overflow-wrap:anywhere}
+@media(min-width:741px) and (max-height:850px){
+  .top{padding:12px 0}.intro{margin:16px 0}.intro h1{font-size:24px}
+  .wrap section{padding:16px 20px}.wrap label{margin:10px 0 4px}.wrap .switcher label{margin:0}
+  .wrap .actions{margin-top:12px}.column{gap:14px}
+  .wrap footer{margin:12px 0}.wrap textarea{min-height:115px}
+}
+@media(max-width:740px){.column{display:contents}.rules{grid-row:2}}

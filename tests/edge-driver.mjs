@@ -64,7 +64,7 @@ export function newProfile() {
   return mkdtempSync(resolve('.local/edge-'));
 }
 
-export async function launch(extension, profile = newProfile()) {
+export async function launch(extension, profile = newProfile(), interactive=false) {
   const exe = process.env.EDGE_PATH || join(process.env['ProgramFiles(x86)'], 'Microsoft/Edge/Application/msedge.exe');
   if (!resolve(profile).startsWith(resolve('.local/edge-'))) throw new Error('Use a test profile only');
   const file = join(profile, 'DevToolsActivePort');
@@ -72,8 +72,8 @@ export async function launch(extension, profile = newProfile()) {
   try { old = readFileSync(file,'utf8'); } catch {}
   const proc = spawn(exe, ['--user-data-dir='+profile, '--load-extension='+resolve(extension),
     '--remote-debugging-port=0','--no-first-run','--no-default-browser-check',
-    '--disable-background-networking','--disable-sync','--headless=new','about:blank'],
-    {windowsHide:true,stdio:'ignore'});
+    '--disable-background-networking','--disable-sync',...(interactive?['--new-window']:['--headless=new']),'about:blank'],
+    {windowsHide:!interactive,stdio:'ignore'});
   let browser;
   const close = async () => {
     if (proc.exitCode !== null) return;

@@ -23,15 +23,19 @@ if (!process.argv.includes('--edge') && !replay) process.exit(0);
 // Test already-registered development hosts only. The optional permission prompt
 // cannot be clicked in headless Edge. Use a throwaway, test-only manifest copy.
 mkdirSync('.local',{recursive:true});
-const ext=mkdtempSync('.local/test-extension-');
-cpSync('extension',ext,{recursive:true});
-const file=ext+'/manifest.json';
-const manifest=JSON.parse(readFileSync(file));
-manifest.permissions.push('nativeMessaging');
-delete manifest.optional_permissions;
-writeFileSync(file,JSON.stringify(manifest));
+const interactive=process.argv.includes('--interactive');
+assert.ok(!interactive || !replay,'Interactive mode uses only the real host');
+const ext=interactive?'extension':mkdtempSync('.local/test-extension-');
+if(!interactive) {
+  cpSync('extension',ext,{recursive:true});
+  const file=ext+'/manifest.json';
+  const manifest=JSON.parse(readFileSync(file));
+  manifest.permissions.push('nativeMessaging');
+  delete manifest.optional_permissions;
+  writeFileSync(file,JSON.stringify(manifest));
+}
 
-const edge=await launch(ext);
+const edge=await launch(ext,undefined,interactive);
 try {
   const tab=await edge.page(root+'settings.html');
   const js=tab.js;
@@ -56,9 +60,18 @@ try {
   const info=()=>js('chrome.proxy.settings.get({incognito:false})');
   const click=sel=>js('document.querySelector('+JSON.stringify(sel)+').click()');
   await until(()=>js('document.querySelector("#profiles").options.length>=2'));
+  if (interactive) {
+    await tab.send('Page.bringToFront');
+    assert.equal(await js('chrome.permissions.contains({permissions:["nativeMessaging"]})'),false);
+    console.log('Awaiting optional permission in the isolated browser');
+  }
   await click('[value="auto"]');
   await click('#preview');
-  await until(async()=>{const t=await js('document.querySelector("#previewResult").textContent');return t&&!t.includes('正在读取');});
+  await until(async()=>{const t=await js('document.querySelector("#previewResult").textContent');return t&&!t.includes('正在读取');},'Permission or preview timed out',interactive?180000:10000);
+  if(interactive) {
+    assert.equal(await js('chrome.permissions.contains({permissions:["nativeMessaging"]})'),true);
+    console.log('Native permission granted in original extension');
+  }
   assert.equal((await info()).value.mode,'system');
   if (raw.kind==='active') assert.equal(await js('document.querySelector("#original").hidden'),false);
   await click('#apply');
@@ -105,6 +118,11 @@ try {
     await popup.js('document.querySelector("#toggle").click()');
     await until(async()=>(await get()).status.kind===kind);
     if(kind==='paused') assert.equal((await info()).value.mode,'system');
+  }
+  if (interactive) {
+    assert.equal(await js('chrome.permissions.remove({permissions:["nativeMessaging"]})'),true);
+    assert.equal((await info()).value.mode,'system');
+    console.log('Paused, optional grant removed and original settings restored');
   }
 } finally {await edge.close();}
 console.log(replay?'Windows snapshot replay OK (no registration)':'Windows host integration OK');

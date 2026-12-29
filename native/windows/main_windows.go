@@ -4,6 +4,7 @@ package main
 
 import (
 	"os"
+	"path/filepath"
 	"time"
 
 	"golang.org/x/sys/windows"
@@ -35,14 +36,30 @@ func main() {
 		os.Exit(2)
 	}
 	remove := command == "--remove"
-	{
-		msg := "安装或更新当前用户的 Rivu 本机组件？\n\n仅 Rivu 开发版能读取支持的代理状态。不会安装浏览器扩展或修改系统代理。\n安装位置：%LOCALAPPDATA%\\Rivu-Dev"
-		if remove {
-			msg = "请先暂停 Rivu。移除本机组件及其通信注册？\n不会删除浏览器内保存的配置。"
-		}
-		if dialog(msg, 0x124) != 6 {
+	base, err := windows.KnownFolderPath(windows.FOLDERID_LocalAppData, 0)
+	if err != nil {
+		dialog(err.Error(), 16)
+		os.Exit(1)
+	}
+	dir := filepath.Join(base, "Rivu-Dev")
+	existing, err := checkRegistration(filepath.Join(dir, "host.json"))
+	if err != nil {
+		dialog(err.Error(), 16)
+		os.Exit(1)
+	}
+	if existing && !remove {
+		switch dialog("Rivu 本机组件已安装。请先暂停 Rivu，再选择操作。\n\n是：更新组件\n否：进入卸载确认\n取消：保持不变", 0x223) {
+		case 6:
+		case 7:
+			remove = true
+		default:
 			return
 		}
+	} else if !remove && dialog("安装当前用户的 Rivu 本机组件？\n\n仅允许 Rivu 开发版读取支持的代理状态。不会安装浏览器扩展或修改系统代理。\n安装位置："+dir, 0x124) != 6 {
+		return
+	}
+	if remove && dialog("移除 Rivu 本机组件及其通信注册？\n不会删除浏览器内保存的配置。", 0x124) != 6 {
+		return
 	}
 	if err := install(remove); err != nil {
 		dialog("操作失败。请先暂停 Rivu 并检查注册和目录。\n"+err.Error(), 16)
