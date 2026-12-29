@@ -28,6 +28,17 @@ jobs:
           sudo apt-get install -y python3-gi gsettings-desktop-schemas
       - name: Read-only GNOME host and temporary installer tests
         run: /usr/bin/python3 -I tests/linux.py
+      - name: Verify distribution boundaries and package Ubuntu
+        run: |
+          python3 -B tests/package_test.py
+          python3 -B scripts/package.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push'
+        with:
+          name: ubuntu-preview
+          path: dist/Rivu-Ubuntu-*
+          if-no-files-found: error
+          retention-days: 7
   windows:
     runs-on: windows-2025
     timeout-minutes: 15
@@ -51,6 +62,20 @@ jobs:
         run: node tests/edge-manual.mjs
       - name: Host framing and wrong-origin rejection
         run: node tests/edge-windows.mjs
+      - name: Verify distribution boundaries and build Edge review ZIP
+        run: |
+          python -B tests/package_test.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B scripts/package.py
+      - name: Smoke-test actual extracted Edge package
+        run: node tests/edge-store.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push'
+        with:
+          name: edge-review-only
+          path: dist/Rivu-Edge-*
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'push'
         with:

@@ -37,6 +37,14 @@ try {
       if (phase==='fresh') {
         assert.equal((await js(info)).value.mode,'system');
         assert.equal((await get()).settings.enabled,false);
+        const welcome=await edge.page(root+'popup.html');
+        await until(()=>welcome.js('!document.getElementById("welcome").hidden'));
+        assert.equal(await welcome.js('document.getElementById("controls").hidden'),true);
+        assert.equal(await js('document.getElementById("version").textContent'),await js('chrome.runtime.getManifest().version'));
+        await js(inputs('port','65536'));
+        await js(click('apply'));
+        await until(()=>js('document.getElementById("feedback").classList.contains("error")'));
+        assert.equal((await js(info)).value.mode,'system');
         await js(inputs('port',String(port)));
         await js(inputs('host','course.zju.edu.cn'));
         await js(click('check'));

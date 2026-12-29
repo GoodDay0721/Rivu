@@ -82,5 +82,7 @@ footer{text-align:center;margin:18px 0 28px}
   .wrap section{padding:16px 20px}.wrap label{margin:10px 0 4px}.wrap .switcher label{margin:0}
   .wrap .actions{margin-top:12px}.column{gap:14px}
   .wrap footer{margin:12px 0}.wrap textarea{min-height:115px}
+  #auto .note{margin-top:9px;padding:8px 10px}#preview{margin-top:6px}#previewResult:empty{display:none}
+  #auto .help{display:inline-block;margin-right:12px}
 }
 @media(max-width:740px){.column{display:contents}.rules{grid-row:2}}

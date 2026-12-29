@@ -85,12 +85,12 @@ const init=async()=>{
   $('version').textContent=chrome.runtime.getManifest().version;
   const {os}=await chrome.runtime.getPlatformInfo();
   const supported=['win','linux'].includes(os);
-  const label=os==='win'?'Windows 11 x64 的 BoostNet':os==='linux'?'Ubuntu GNOME 的手动回环代理':'当前平台';
+  const label=os==='win'?'Windows 11 x64 的 BoostNet':os==='linux'?'Ubuntu GNOME 的手动本机代理':'当前平台';
   $('support').textContent=supported?
-    '支持'+label+'。另装本机组件并授权后，Rivu 可读取代理端口和原有例外。预览不会修改设置。':
+    '支持 '+label+'。另装组件并授权后，可预览端口和原有例外，不改变代理。':
     '当前平台尚无本机组件，请使用手动填写。';
   $('guide').hidden=$('preview').disabled=!supported;
-  $('guide').href+='/'+'blob/main/'+(os==='win'?'docs/Windows-Preview.md':'native/linux/README.md');
+  $('guide').href+='/blob/main/'+(os==='win'?'docs/Windows-Preview.md':'native/linux/README.md');
   document.querySelector('[value="auto"]').disabled=!supported;
   load(await send('read'));
   watch(snapshot=>{
