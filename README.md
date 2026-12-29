@@ -4,6 +4,8 @@
 
 **0.4.0 · Windows 和 Ubuntu 开发预览**　[开发计划](docs/Rivu-Development-Plan.md) · [测试记录](docs/Validation.md) · [Ubuntu 试用和验证](native/linux/README.md) · [隐私说明](PRIVACY.md) · [MIT](LICENSE)
 
+**商店首发候选**　[独立版](docs/store/first/README.md)仅需本机 HTTP 代理端口，无需 Rivu 本机组件。下图和本仓库中的开发预览还包含可选的自动识别。两种构建都尚未在商店发布。
+
 ![Rivu 设置页，示例端口和浙大配置](docs/store/assets/01-setup.png)
 
 ## 可以做什么
@@ -31,7 +33,7 @@
 - Windows 在仓库根目录运行 `./scripts/build-windows.ps1`，会校验依赖、运行单元测试和 go vet，并将预览 ZIP 及 SHA-256 输出到 dist。二进制未签名，源码仓库不跟踪本地构建产物。
 - 隔离 Edge 测试与真实注册验证步骤见 [验证说明](docs/Validation.md)。[M0 记录](docs/M0.md) 说明启动时的旧代理残留与可选权限决策。
 - [GitHub Actions](https://github.com/GoodDay0721/Rivu/actions/workflows/verify.yml) 在推送主分支及提交合并申请时验证 Windows 和 Ubuntu。成功的主分支构建保留 7 天。下载后核对内层 ZIP 和 SHA-256，再将它解压到固定目录。
-- Python 3.11+ 运行 `python scripts/package.py` 可生成 Ubuntu 预览包和独立的商店审核 ZIP。**商店仍在准备中，尚未发布。** 仅开发版与当前本机组件配套。请阅读[商店提交清单](docs/store/README.md)。
+- Python 3.11+ 运行 `python scripts/package.py --first` 仅生成独立版商店 ZIP。运行 `python scripts/package.py` 生成 Ubuntu 预览包和增强版候选 ZIP。仅开发版与当前本机组件配套。请阅读[商店提交清单](docs/store/README.md)。
 
 | 位置 | 职责 |
 |---|---|

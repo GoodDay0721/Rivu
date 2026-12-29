@@ -1,12 +1,15 @@
 import {defaults,validate} from './settings.js';
-import {equivalent,parseSnapshot,plan} from './rules.js';
+import {equivalent,plan} from './rules.js';
 
+// #if companion
+import {parseSnapshot} from './rules.js';
 export const HOST='io.github.goodday0721.rivu_dev';
+const grant={permissions:['nativeMessaging']};
+// #endif
 const scope='regular_only';
 const OWN='controlled_by_this_extension', FREE='controllable_by_this_extension';
 const eligible = info => info.levelOfControl===OWN ||
   (info.levelOfControl===FREE && info.value?.mode==='system');
-const grant={permissions:['nativeMessaging']};
 
 // One serializer for user actions, startup, OS updates and browser callbacks.
 // This prevents a late reply from a disconnected native host reviving a paused profile.
@@ -15,9 +18,13 @@ export function createController(api, notify, timeout=6000, backoffs=[1200,3500,
   const get=()=>proxy.get({incognito:false});
   const clear=()=>proxy.clear({scope});
   let cfg=defaults(), revision='initial', status={kind:'paused'}, raw=null;
-  let pipe=null, timer, retryTimer, generation=0, tail=Promise.resolve(), broken=false;
+  let tail=Promise.resolve(), broken=false;
+  // #if companion
+  let pipe=null, timer, retryTimer, generation=0;
+  // #endif
   const read=()=>({settings:cfg,revision,status});
   function publish(next) { status=next; notify(read()); }
+  // #if companion
   function disconnect() {
     clearTimeout(timer);
     clearTimeout(retryTimer);
@@ -27,6 +34,7 @@ export function createController(api, notify, timeout=6000, backoffs=[1200,3500,
     raw=null;
     old?.disconnect();
   }
+  // #endif
   async function release(info) {
     info ??= await get();
     // clear removes this extension's own value only, even under another controller.
@@ -38,7 +46,9 @@ export function createController(api, notify, timeout=6000, backoffs=[1200,3500,
   function enqueue(fn) {
     const task=tail.then(fn);
     tail=task.catch(async ()=>{
+      // #if companion
       disconnect();
+      // #endif
       try { await release(); publish({kind:'error'}); }
       catch { publish({kind:'stuck'}); }
     });
@@ -56,11 +66,13 @@ export function createController(api, notify, timeout=6000, backoffs=[1200,3500,
       publish({kind:'conflict'});
       return;
     }
+    // #if companion
     if (cfg.mode==='auto' && !raw) {
       await release(info);
       publish({kind:pipe?'checking':'offline'});
       return;
     }
+    // #endif
     const {value,...next}=plan(cfg,raw);
     if (!value) {
       await release(info);
@@ -79,8 +91,11 @@ export function createController(api, notify, timeout=6000, backoffs=[1200,3500,
     publish({...next,kind:'active'});
   }
   async function start(attempt=0) {
+    // #if companion
     disconnect();
+    // #endif
     if (!cfg.enabled || cfg.mode==='manual') return reconcile();
+    // #if companion
     const info=await get();
     await release(info);
     if (!eligible(info) || !eligible(await get())) return publish({kind:'conflict'});
@@ -111,6 +126,7 @@ export function createController(api, notify, timeout=6000, backoffs=[1200,3500,
       raw=data??{};
       await reconcile();
     }));
+    // #endif
   }
   async function init() {
     const saved=await api.storage.local.get(['config','revision']);
@@ -129,19 +145,29 @@ export function createController(api, notify, timeout=6000, backoffs=[1200,3500,
     let next;
     try { next=validate(msg.settings); }
     catch(err) { return {error:err.message}; }
+    // #if companion
     if (next.enabled && next.mode==='auto' && !await api.permissions.contains(grant)) {
       return {error:'增强模式尚未获准访问本机组件，请在设置中授权'};
     }
+    // #endif
     const key=crypto.randomUUID();
     await api.storage.local.set({config:next,revision:key});
+    // #if companion
     const reuse=pipe && cfg.enabled && next.enabled && next.mode==='auto';
+    // #endif
     cfg=next;
     broken=false;
     revision=key;
-    if (reuse) await reconcile();
-    else await start();
+    // #if companion
+    if (reuse) {
+      await reconcile();
+      return read();
+    }
+    // #endif
+    await start();
     return read();
   }
+  // #if companion
   // A preview never writes proxy settings or stores the list of system exceptions.
   async function preview() {
     if (!await api.permissions.contains(grant)) return {kind:'permission'};
@@ -161,16 +187,25 @@ export function createController(api, notify, timeout=6000, backoffs=[1200,3500,
       port.onDisconnect.addListener(()=>{void api.runtime.lastError;finish({kind:'offline'});});
     });
   }
+  // #endif
+  function request(msg) {
+    // #if companion
+    if (msg.type==='preview') return preview();
+    // #endif
+    return enqueue(()=>dispatch(msg));
+  }
   return {
     init:()=>enqueue(init),
-    request:msg=>msg.type==='preview'?preview():enqueue(()=>dispatch(msg)),
+    request,
     policyChanged:info=>enqueue(async()=>{
       if (!cfg.enabled || info.levelOfControl===OWN) return;
       if (status.kind==='active') await reconcile();
       else if (status.kind==='conflict' && eligible(await get())) await start();
     }),
+    // #if companion
     permissionLost:()=>enqueue(async()=>{
       if (cfg.enabled && cfg.mode==='auto') await start();
     })
+    // #endif
   };
 }

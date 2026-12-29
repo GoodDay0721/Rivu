@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Rivu · Edge 商店填表助手</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:22px}body{margin:0;color:#163839;background:#f2f6f4;font:15px/1.75 "Segoe UI","Microsoft YaHei",sans-serif}
+main,header>div{max-width:1030px;width:calc(100% - 64px);margin:auto}
+header{background:#073e42;color:white;padding:30px 0 27px}header img{width:48px;height:48px;border-radius:12px}
+.brand,h1,h2,h3,.row{display:flex;align-items:center;gap:12px}h1{font-size:26px;letter-spacing:-.4px}
+h1,h2,h3,p,figure{margin:0}p{margin-top:10px}header p{color:#cceae3}header b{color:#a9f8c8;font-weight:500;margin-left:auto}
+main{display:grid;grid-template-columns:190px minmax(0,1fr);gap:34px;padding:32px 0 60px}
+nav{position:sticky;top:22px;align-self:start;display:grid;gap:6px}nav a{padding:8px 13px;text-decoration:none;border-radius:9px;color:#386264}
+nav a:hover,nav a.on{background:#d6ede4;color:#00594f;font-weight:600}
+a{color:#07685d;text-underline-offset:3px}article{min-width:0}
+article>section{margin:0 0 24px;border-radius:17px;background:white;padding:24px 26px;border:1px solid #d8e6de}
+h2{font-size:20px;line-height:1.5;margin-bottom:12px}h2 span{font:600 14px/30px "Segoe UI";height:30px;width:30px;flex:none;text-align:center;color:#0d5e55;border-radius:10px;background:#d9f4e8}
+h3{font-size:14px;font-weight:600}small,figcaption,.hint{color:#536c6b;font-size:13px}
+.warn{background:#fff5e7;color:#85421b;border-radius:10px;padding:11px 15px}
+code{overflow-wrap:anywhere;font-family:Consolas,monospace;font-size:14px}.hash{font-size:12px;color:#516969}
+.field{border-top:1px solid #e2ebe6;margin-top:18px;padding-top:14px}.row{justify-content:space-between;margin-bottom:7px}
+button{font-family:inherit;font-size:14px;line-height:1.6;padding:6px 15px;border:1px solid #b9d5cc;border-radius:9px;background:white;color:#07685d;cursor:pointer;flex:none}
+button:hover,button.done{background:#08685d;color:white;border-color:#08685d}button:focus-visible,a:focus-visible{outline:3px solid #53bc9a}
+.value{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f8f6;border-radius:10px;padding:12px 16px;font-size:14px;user-select:all}
+.pictures{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:15px;margin-top:15px}
+figure{grid-column:span 2;min-width:0}figure:nth-last-child(-n+2){grid-column:span 3}figure img{display:block;width:100%;height:120px;object-fit:contain;background:#f4f8f6;border-radius:10px;border:1px solid #dceae3}
+figure:nth-last-child(-n+2) img{height:auto}figcaption{margin-top:5px;overflow-wrap:anywhere}
+@media(max-width:800px){main{display:block;padding-top:16px}main,header>div{width:calc(100% - 26px)}header b{display:none}h1{font-size:21px}h2{font-size:18px}article>section{padding:18px}nav{display:flex;flex-wrap:wrap;position:static;margin-bottom:15px;gap:4px}nav a{padding:4px 8px;font-size:13px}.pictures{grid-template-columns:1fr}figure,figure:nth-last-child(-n+2){grid-column:span 1}}
+@media print{nav,button{display:none}main{display:block}article>section{border:none;padding:5px;margin-bottom:15px}h2,.row{break-after:avoid}.value{background:none}header{color:#163839}header p,header b{color:#37615e}}
+</style>
+</head>
+<body>
+<header><div><div class="brand"><img src="assets/logo.png" alt=""><h1>Rivu · 商店提交草稿</h1><b>独立版 @@version@@</b></div>
+<p>本地填表助手 · 不登录、不上传、不代选协议。按钮仅将对应文案复制到剪贴板。</p></div></header>
+<main>
+<nav aria-label="填表步骤"><a href="#account">01　开发者账户</a><a href="#upload">02　扩展包</a><a href="#visibility">03　可见性与属性</a><a href="#privacy">04　隐私与权限</a><a href="#listing">05　商店说明</a><a href="#images">06　宣传素材</a><a href="#review">07　审核与保存</a></nav>
+<article>
+<section id="account"><h2><span>01</span>确认 Edge 开发者资格</h2>
+<p>用个人微软账号打开 <a href="@@login@@" target="_blank" rel="noreferrer">Edge 开发者后台 ↗</a>。看到 <b>Microsoft Edge → Create new extension</b> 即可进入下一步。</p>
+<p>尚未加入时，打开<a href="@@programs@@" target="_blank" rel="noreferrer">帐户设置 → 程序（Programs）↗</a>，找到 Microsoft Edge，选择入门（Get started）。个人开发者选 Individual。国家或地区及账户类型注册后不可修改。</p>
+<p class="warn">若出现“创建工作账户”、公司租户或 AI Cloud Partner Program，请先核对入口。请在微软页面自行填写真实资料和签署协议。</p></section>
+<section id="upload"><h2><span>02</span>只上传此目录里的扩展 ZIP</h2>
+<p><b><code>@@name@@</code></b>　·　简体中文　·　@@version@@</p>
+<p class="hash">SHA-256　<code>@@digest@@</code></p>
+<p>在 Packages 选择该 ZIP。保留压缩状态。检查名称为 Rivu，权限仅为 proxy 和 storage。这个版本手动填写本机代理端口，无需 Rivu 本机组件。</p>
+<p class="hint">商店短描述由包内清单提供</p><p>@@summary@@</p></section>
+<section id="visibility"><h2><span>03</span>选择可见性和类别</h2>
+<p>建议首轮选 <b>Hidden</b>，从搜索和浏览列表隐藏。拿到链接的人仍可能安装。由发布人核对可用市场。类别优先选择生产效率或后台最匹配的类别。官网可留空。无成人内容。</p>@@support@@</section>
+<section id="privacy"><h2><span>04</span>填写隐私说明</h2>
+@@purpose@@@@proxy@@@@storage@@@@privacy@@
+<p><b>Remote code</b> 选 No。脚本全部随包提供。</p>
+<p class="warn">本地保存用户输入的规则、名称、端口和启用状态。无浏览历史读取、遥测、开发者服务器或资料出售。Edge 按用户配置连接代理或直接访问目标。请按后台对数据类别的具体定义逐项核实，由本人确认数据使用声明。</p></section>
+<section id="listing"><h2><span>05</span>商店说明 · 简体中文</h2>
+@@description@@@@terms@@</section>
+<section id="images"><h2><span>06</span>从 assets 目录上传图片</h2>
+<p>上传标志后，可添加两张宣传图和两张独立版实机截图。点图查看原尺寸。</p>
+<div class="pictures">@@images@@</div></section>
+<section id="review"><h2><span>07</span>保存草稿，复核后再送审</h2>
+<p>先点 <b>Save draft</b>。审核页的英文说明如下，适用于独立版，无需提供学校账号或真实内网地址。</p>@@notes@@
+<p class="warn">提交前请核对发布者、可见性、市场、隐私声明与文件版本。最终确认 Publish 会送审，审核通过后可能自动上架。</p>
+<p class="hint"><a href="https://learn.microsoft.com/zh-cn/microsoft-edge/extensions/publish/publish-extension" target="_blank" rel="noreferrer">微软发布指引 ↗</a>　<a href="https://learn.microsoft.com/zh-cn/legal/microsoft-edge/extensions/developer-policies" target="_blank" rel="noreferrer">开发者政策 ↗</a></p></section>
+</article>
+</main>
+<script>
+for(const button of document.querySelectorAll('button')){
+  button.addEventListener('click',async()=>{
+    const source=button.closest('.field').querySelector('.value');
+    try{
+      await navigator.clipboard.writeText(source.textContent);
+      button.textContent='已复制';
+      button.classList.add('done');
+    }catch{
+      const range=document.createRange();
+      range.selectNodeContents(source);
+      const sel=window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      button.textContent='按 Ctrl+C';
+    }
+    setTimeout(()=>{button.textContent='复制';button.classList.remove('done')},2400);
+  });
+}
+const links=Array.from(document.querySelectorAll('nav a'));
+function update(){
+  let current=links[0];
+  for(const link of links){if(document.querySelector(link.hash).getBoundingClientRect().top<=120)current=link;}
+  for(const link of links)link.classList.toggle('on',link===current);
+}
+addEventListener('scroll',update,{passive:true});update();
+</script>
+</body></html>

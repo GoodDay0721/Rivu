@@ -20,15 +20,18 @@
     <div class="column">
       <section>
         <h2><span class="step">1</span>连接方式</h2>
+        <!-- #if companion -->
         <div class="switcher">
           <label><input type="radio" name="mode" value="manual" checked>手动填写</label>
           <label><input type="radio" name="mode" value="auto">自动识别</label>
         </div>
+        <!-- #endif -->
         <div id="manual">
           <label for="port">本机 HTTP 代理</label>
           <div class="address"><code>127.0.0.1</code><span>:</span><input id="port" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="端口"></div>
           <p class="note">填写代理客户端的 HTTP 端口。启用后将替换浏览器代理，不继承系统例外或跟踪端口变化。代理停止时请暂停 Rivu。</p>
         </div>
+        <!-- #if companion -->
         <div id="auto" hidden>
           <p id="support">需要另装 Rivu 本机组件并授权通信，以读取代理端口和原有例外。</p>
           <a class="help" id="guide" href="https://github.com/GoodDay0721/Rivu" target="_blank" rel="noreferrer">查看组件安装说明 ↗</a>
@@ -37,6 +40,7 @@
           <p class="small" id="previewResult" role="status"></p>
           <details id="original" hidden><summary>系统原有例外</summary><pre id="origins"></pre></details>
         </div>
+        <!-- #endif -->
       </section>
       <section>
         <h2><span class="step">3</span>匹配预览</h2>

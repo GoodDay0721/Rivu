@@ -1,4 +1,4 @@
-"""Build review-only Edge ZIP, Linux development archive, and store companion sources.
+"""Build Edge review ZIPs, Linux development archive, and store companion sources.
 
 Never changes the installed host. The assigned catalog ID must be supplied separately.
 """
@@ -15,6 +15,7 @@ DIST = ROOT / 'dist'
 DEV_ID = 'bjnpegckepbnjppipgalmghbopibmoje'
 DEV_HOST = 'io.github.goodday0721.rivu_dev'
 STORE_HOST = 'io.github.goodday0721.rivu'
+FIRST_DESCRIPTION = '为 Microsoft Edge 普通窗口配置本机 HTTP 代理，指定校园网或局域网地址直连。支持切换配置、离线检查规则和随时暂停。'
 ASSETS = (
     'manifest.json', 'settings.html', 'settings.js', 'popup.html', 'popup.js',
     'worker.js', 'ui.js', 'style.css', 'core/controller.js', 'core/rules.js',
@@ -46,6 +47,49 @@ def archive(name, entries):
     sha = hashlib.sha256(target.read_bytes()).hexdigest()
     (DIST / (name+'.sha256')).write_text(f'{sha}  {name}\n', encoding='ascii', newline='\n')
     print(name, sha)
+
+
+def omit_companion(data, path):
+    """Drop explicitly marked blocks. The development sources run without preprocessing."""
+    begin, end = ('<!-- #if companion -->', '<!-- #endif -->') if path.endswith('.html') else (
+        '// #if companion', '// #endif')
+    out = []
+    skipping = False
+    for line in data.decode().splitlines(keepends=True):
+        if line.strip() == begin and not skipping:
+            skipping = True
+        elif line.strip() == end and skipping:
+            skipping = False
+        elif '#if' in line or '#endif' in line:
+            raise ValueError(f'Unexpected build directive in {path}')
+        elif not skipping:
+            out.append(line)
+    if skipping:
+        raise ValueError(f'Unterminated companion block in {path}')
+    return ''.join(out).encode()
+
+
+def first_files(manifest, files):
+    """Standalone listing. No external Rivu binaries or ID-dependent native access."""
+    if (manifest.get('permissions') != ['proxy','storage']
+            or manifest.get('optional_permissions') != ['nativeMessaging']
+            or set(files) != set(ASSETS)):
+        raise ValueError('Review the standalone package inputs')
+    m = {k:v for k,v in manifest.items() if k not in ('key','version_name','optional_permissions')}
+    m.update(name='__MSG_extensionName__', description='__MSG_extensionDescription__', default_locale='zh_CN')
+    messages = {'extensionName':{'message':manifest['name']},
+                'extensionDescription':{'message':FIRST_DESCRIPTION}}
+    out = {name:omit_companion(data,name) if name.endswith(('.js','.html')) else data
+           for name,data in files.items()}
+    for name, obj in [('manifest.json',m),('_locales/zh_CN/messages.json',messages)]:
+        out[name] = (json.dumps(obj, ensure_ascii=False, indent=2)+'\n').encode()
+    forbidden = (DEV_ID, STORE_HOST, 'nativeMessaging', 'connectNative', 'sendNativeMessage',
+                 '.permissions.', '自动识别', '本机组件', 'BoostNet', 'Store-Companion.md',
+                 'parseSnapshot', 'chrome.storage.sync', 'XMLHttpRequest', 'fetch(', 'WebSocket(')
+    for path, data in out.items():
+        if not path.endswith('.png') and any(word.encode() in data for word in forbidden):
+            raise ValueError(f'Check standalone permissions, wording and APIs in {path}')
+    return out
 
 
 def source():
@@ -117,10 +161,15 @@ def store_sources(edge_id):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--edge-id', help='Official catalog ID for companion sources only')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--edge-id', help='Official catalog ID for companion sources only')
+    mode.add_argument('--first', action='store_true', help='Build only the standalone first submission')
     args = parser.parse_args()
     m, assets = source()
     version = m['version']
+    if args.first:
+        archive(f'Rivu-Standalone-{version}.zip', first_files(m,assets))
+        return
     archive(f'Rivu-Edge-{version}-review.zip', store_files(m, assets))
     linux = {'extension/'+k:v for k,v in assets.items()}
     for name in ['native/linux/host.py','native/linux/install.py','native/linux/README.md','LICENSE','PRIVACY.md']:

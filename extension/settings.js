@@ -1,6 +1,9 @@
 import {$,send,watch,paint,choices} from './ui.js';
 import {defaults,validate} from './core/settings.js';
-import {matchRule,normalizeList,plan} from './core/rules.js';
+import {matchRule,normalizeList} from './core/rules.js';
+// #if companion
+import {plan} from './core/rules.js';
+// #endif
 import {detail} from './core/status.js';
 
 let draft, saved, revision, preview;
@@ -12,9 +15,14 @@ function feedback(text,error=false) {
 function refresh() {
   const selected=current();
   $('count').textContent=selected.rules.length+' 条';
-  $('summary').textContent=(selected.name||'未命名')+' · '+(draft.mode==='auto'?'自动识别':'手动代理');
+  let method='手动代理';
+  // #if companion
+  if (draft.mode==='auto') method='自动识别';
+  // #endif
+  $('summary').textContent=(selected.name||'未命名')+' · '+method;
   $('diff').textContent='';
   $('result').textContent='只检查当前配置草稿，不发起网络请求。';
+  // #if companion
   if (draft.mode==='auto' && preview?.kind==='active') {
     try {
       const sample={...preview,v:1};
@@ -24,6 +32,7 @@ function refresh() {
         p.added?.length?'将新增 '+p.added.join('、'):detail(p);
     } catch(err) { $('diff').textContent=err.message; }
   }
+  // #endif
 }
 function draw() {
   choices(draft);
@@ -33,9 +42,11 @@ function draw() {
   $('port').value=draft.port??'';
   $('remove').disabled=draft.profiles.length===1;
   $('add').disabled=draft.profiles.length>=24;
+  // #if companion
   for(const input of document.querySelectorAll('[name=mode]')) input.checked=input.value===draft.mode;
   $('auto').hidden=draft.mode!=='auto';
   $('manual').hidden=draft.mode!=='manual';
+  // #endif
   refresh();
 }
 function load(snapshot) {
@@ -44,7 +55,7 @@ function load(snapshot) {
   revision=snapshot.revision;
   $('heading').textContent=revision==='initial'?'设置你的第一条直连规则':'分流设置';
   $('intro').textContent=revision==='initial'?
-    '先选择连接方式，再核对要直连的地址。点击「保存并启用」后，设置将应用于当前 Edge 配置的所有普通窗口。':
+    '先设置本机代理，再核对要直连的地址。点击「保存并启用」后，设置将应用于当前 Edge 配置的所有普通窗口。':
     '指定地址会跳过浏览器代理。切换 Wi-Fi 后规则仍会生效，出校或离家时请检查当前配置。';
   paint($('status'),snapshot.status);
   draw();
@@ -68,13 +79,17 @@ function candidate(enabled) {
   }
   return validate(cfg);
 }
+// #if companion
 async function permission() {
   if (!await chrome.permissions.request({permissions:['nativeMessaging']})) throw new Error('未授权，已保留当前配置。仍可使用手动模式。');
 }
+// #endif
 async function save(enabled) {
   try {
     const settings=candidate(enabled);
+    // #if companion
     if (enabled && settings.mode==='auto') await permission();
+    // #endif
     const reply=await send('save',{settings,revision});
     load(reply);
     feedback('配置已保存。'+detail(reply.status),!['active','paused','checking','covered'].includes(reply.status.kind));
@@ -83,6 +98,7 @@ async function save(enabled) {
 
 const init=async()=>{
   $('version').textContent=chrome.runtime.getManifest().version;
+  // #if companion
   const {os}=await chrome.runtime.getPlatformInfo();
   const supported=['win','linux'].includes(os);
   const label=os==='win'?'Windows 11 x64 的 BoostNet':os==='linux'?'Ubuntu GNOME 的手动本机代理':'当前平台';
@@ -92,19 +108,24 @@ const init=async()=>{
   $('guide').hidden=$('preview').disabled=!supported;
   $('guide').href+='/blob/main/'+(os==='win'?'docs/Windows-Preview.md':'native/linux/README.md');
   document.querySelector('[value="auto"]').disabled=!supported;
+  // #endif
   load(await send('read'));
   watch(snapshot=>{
     paint($('status'),snapshot.status);
+    // #if companion
     if (snapshot.revision===revision && draft.mode==='auto' && saved.enabled) {
       feedback(detail(snapshot.status),!['active','checking','covered'].includes(snapshot.status.kind));
     }
+    // #endif
   });
   for(const id of ['name','rules','port']) $(id).oninput=edit;
+  // #if companion
   for(const input of document.querySelectorAll('[name=mode]')) input.onchange=()=>{
     draft.mode=input.value;
     draw();
     feedback('点击保存后更改才会生效。');
   };
+  // #endif
   $('profiles').onchange=()=>{
     draft.selected=$('profiles').value;
     draw();
@@ -141,6 +162,7 @@ const init=async()=>{
     } catch(err) { $('result').textContent=err.message; }
   };
   $('host').onkeydown=e=>{if(e.key==='Enter') $('check').click();};
+  // #if companion
   $('preview').onclick=async()=>{
     $('original').hidden=true;
     preview=null;
@@ -157,6 +179,7 @@ const init=async()=>{
     } catch(err){ $('previewResult').textContent=err.message; }
     refresh();
   };
+  // #endif
   $('apply').onclick=()=>save(true);
   $('pause').onclick=()=>save(false);
 };

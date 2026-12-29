@@ -1,0 +1,8 @@
+Rivu has a Simplified Chinese UI. It needs no account, campus access or Rivu companion. For live routing, supply a trusted HTTP proxy already listening on 127.0.0.1. Use a disposable Edge profile with default system proxy control and no competing proxy extension.
+
+1. Open Rivu and click 设置第一个配置. It starts paused. Choose 自定义, enter nas.example.org and 192.168.1.0/24 on separate lines in 直连规则. In 匹配预览 enter nas.example.org and click 检查. It matches. notnas.example.org does not. This check makes no network request.
+2. Under 本机 HTTP 代理 enter 65536. Click 保存并启用. The invalid port is rejected. No proxy change is applied.
+3. For the live test, enter the actual HTTP proxy port. Replace the sample rules with one hostname you control. Click 保存并启用. In normal windows, requests to that host skip the configured browser proxy. A second unrelated host should appear in the local proxy log. Do not use localhost as a test destination because Edge can bypass it by default.
+4. Restart Edge. The saved selection is retained. Open the Rivu popup and turn the switch off. Edge returns to the prior configuration. Restart again to confirm Rivu stays paused.
+
+Only proxy and storage are requested. This version has no native messaging, host permissions, content scripts, analytics or remote code. Manual settings replace browser proxy exceptions and do not track port changes.

@@ -26,9 +26,11 @@ chrome.runtime.onConnect.addListener(port=>{
   port.onDisconnect.addListener(()=>watchers.delete(port));
 });
 chrome.proxy.settings.onChange.addListener(info=>controller.policyChanged(info));
+// #if companion
 chrome.permissions.onRemoved.addListener(event=>{
   if (event.permissions?.includes('nativeMessaging')) controller.permissionLost();
 });
+// #endif
 // Wake the worker on a fresh browser start even when no extension page is open.
 chrome.runtime.onStartup.addListener(()=>{});
 chrome.runtime.onInstalled.addListener(()=>{});

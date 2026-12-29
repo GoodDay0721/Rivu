@@ -18,8 +18,12 @@ function render(snapshot) {
   $('current').textContent=cfg.profiles.find(p=>p.id===cfg.selected).name;
   $('toggle').setAttribute('aria-checked',String(cfg.enabled));
   $('toggle').disabled=false;
-  $('address').textContent=cfg.mode==='manual'?(cfg.port?'127.0.0.1:'+cfg.port:'尚未配置端口'):
-    (s.port?'127.0.0.1:'+s.port+' · '+s.count+' 条原有例外':'自动识别');
+  $('address').textContent=cfg.port?'127.0.0.1:'+cfg.port:'尚未配置端口';
+  // #if companion
+  if (cfg.mode==='auto') {
+    $('address').textContent=s.port?'127.0.0.1:'+s.port+' · '+s.count+' 条原有例外':'自动识别';
+  }
+  // #endif
   $('hint').textContent=detail(s);
   $('retry').hidden=!cfg.enabled || ['active','covered','checking'].includes(s.kind);
   choices(cfg);

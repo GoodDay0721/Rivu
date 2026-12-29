@@ -2,7 +2,6 @@
 export const LIMIT = 512;
 const loopback = '127.0.0.1';
 const guarded = /[\s,;@\\\x00-\x1f\x7f]/u;
-const own = (obj,key) => Object.hasOwn(obj,key);
 const invalid = message => { throw new Error(message); };
 
 export function port(value) {
@@ -48,6 +47,8 @@ export function normalizeList(items) {
   return [...seen];
 }
 
+// #if companion
+const own = (obj,key) => Object.hasOwn(obj,key);
 // Preserve known OS forms verbatim. Never silently discard malformed exceptions.
 function systemEntry(s) {
   if (typeof s!=='string' || !s || s.length>LIMIT || guarded.test(s)) return false;
@@ -74,20 +75,27 @@ export function parseSnapshot(raw) {
   }
   return {kind:'active',adapter:raw.adapter,port:raw.port,bypass:[...raw.bypass],socks:raw.socks===true};
 }
+// #endif
 
 export function plan(settings, raw) {
   const profile = settings.profiles.find(p=>p.id===settings.selected);
   if (!profile) invalid('当前配置不存在');
   const userRules = normalizeList(profile.rules);
-  if (settings.mode==='auto' && !userRules.length) return {kind:'empty'};
-  const source = settings.mode==='manual' ?
-    {kind:'active',adapter:'manual',port:port(settings.port),bypass:[]} : parseSnapshot(raw);
+  if (settings.mode==='manual') {
+    const proxy={scheme:'http',host:loopback,port:port(settings.port)};
+    const value={mode:'fixed_servers',rules:{singleProxy:proxy,bypassList:userRules}};
+    return {adapter:'manual',port:proxy.port,count:0,added:userRules,kind:'apply',value};
+  }
+  // #if companion
+  if (settings.mode!=='auto') invalid('配置模式无效');
+  if (!userRules.length) return {kind:'empty'};
+  const source = parseSnapshot(raw);
   if (source.kind!=='active') return source;
   const seen = new Set(source.bypass.map(v=>v.toLowerCase()));
   const added = userRules.filter(rule=>!seen.has(rule));
   const count = source.bypass.length;
   const meta = {adapter:source.adapter,port:source.port,count,added};
-  if (!added.length && settings.mode==='auto') return {...meta,kind:'covered'};
+  if (!added.length) return {...meta,kind:'covered'};
   if (count+added.length>LIMIT) return {kind:'unsupported',reason:'exceptions'};
   const bypassList = [...source.bypass,...added];
   const proxy = {scheme:'http',host:loopback,port:source.port};
@@ -95,6 +103,7 @@ export function plan(settings, raw) {
     {proxyForHttp:{...proxy},proxyForHttps:{...proxy},bypassList} : {singleProxy:proxy,bypassList};
   if (source.socks) rules.fallbackProxy = {...proxy,scheme:'socks5'};
   return {...meta,kind:'apply',value:{mode:'fixed_servers',rules}};
+  // #endif
 }
 
 export function equivalent(actual,wanted) {

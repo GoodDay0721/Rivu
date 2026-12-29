@@ -10,8 +10,14 @@ export function defaults() {
   };
 }
 
+const modes=[
+  'manual',
+  // #if companion
+  'auto',
+  // #endif
+];
 export function validate(input) {
-  if (input?.version!==1 || typeof input.enabled!=='boolean' || !['manual','auto'].includes(input.mode)) {
+  if (input?.version!==1 || typeof input.enabled!=='boolean' || !modes.includes(input.mode)) {
     throw new Error('配置格式不受支持，请检查版本');
   }
   if (input.port!==null || (input.enabled && input.mode==='manual')) port(input.port);

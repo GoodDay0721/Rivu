@@ -20,6 +20,7 @@ export async function until(fn, message = 'Condition timed out', timeout = 10000
 
 async function connect(url) {
   const socket = new WebSocket(url);
+  const closed = new Promise(resolve=>socket.addEventListener('close',resolve,{once:true}));
   const pending = new Map();
   const listeners = new Map();
   let counter = 0;
@@ -56,7 +57,7 @@ async function connect(url) {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
     return r.result?.value;
   };
-  return {send, js, on:(method, listener)=>listeners.set(method,listener), disconnect:()=>socket.close()};
+  return {send, js, closed, on:(method, listener)=>listeners.set(method,listener), disconnect:()=>socket.close()};
 }
 
 export function newProfile() {
@@ -64,7 +65,7 @@ export function newProfile() {
   return mkdtempSync(resolve('.local/edge-'));
 }
 
-export async function launch(extension, profile = newProfile(), interactive=false) {
+export async function launch(extension, profile = newProfile(), interactive=false, localFixture=false) {
   const exe = process.env.EDGE_PATH || join(process.env['ProgramFiles(x86)'], 'Microsoft/Edge/Application/msedge.exe');
   if (!resolve(profile).startsWith(resolve('.local/edge-'))) throw new Error('Use a test profile only');
   const file = join(profile, 'DevToolsActivePort');
@@ -72,20 +73,27 @@ export async function launch(extension, profile = newProfile(), interactive=fals
   try { old = readFileSync(file,'utf8'); } catch {}
   const proc = spawn(exe, ['--user-data-dir='+profile, '--load-extension='+resolve(extension),
     '--remote-debugging-port=0','--no-first-run','--no-default-browser-check',
+    ...(localFixture?['--host-resolver-rules=MAP *.rivu.test 127.0.0.1']:[]),
     '--disable-background-networking','--disable-sync',...(interactive?['--new-window']:['--headless=new']),'about:blank'],
     {windowsHide:!interactive,stdio:'ignore'});
   let browser;
   const close = async () => {
-    if (proc.exitCode !== null) return;
-    const done = once(proc,'exit');
-    if (browser) await browser.send('Browser.close').catch(()=>{});
+    // Edge can hand the isolated profile to a new process and exit the launcher with 0.
+    // Close the actual browser through this profile's own DevTools socket in either case.
+    const detached=proc.exitCode!==null;
+    const done = detached ? Promise.resolve() : once(proc,'exit');
+    if (browser) {
+      await browser.send('Browser.close').catch(()=>{});
+      await Promise.race([browser.closed,delay(5000,undefined,{ref:false})]);
+      if(detached) await delay(650);
+    }
     for(let i=0;i<50 && proc.exitCode===null;i++) await delay(100);
     if (proc.exitCode === null) proc.kill();
     await done;
   };
   try {
     const [port, path] = await until(() => {
-      if(proc.exitCode !== null) throw new Error('Test Edge exited early');
+      if(proc.exitCode !== null && proc.exitCode !== 0) throw new Error('Test Edge exited with code '+proc.exitCode);
       try {
         const value = readFileSync(file,'utf8');
         if (value !== old && value.includes('/devtools/browser/')) return value.trim().split(/\r?\n/);
