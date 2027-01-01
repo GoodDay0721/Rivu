@@ -2,6 +2,8 @@
 
 [商店版 0.4.0](https://microsoftedge.microsoft.com/addons/detail/rivu/cdjchojehfchbhiehgopgcobnkpgapfp) 只需手动填写端口，无需安装组件。0.5.0 为测试候选，Windows 组件尚未签名或正式发布。请勿绕过系统防护。开发版安装包无法连接商店版。
 
+测试人员请先阅读 [Windows 组件的来源和签名](Windows-Trust.md)。
+
 ## 从手动模式切换
 
 1. 在设置页选择自动识别，点击“授权并预览现有例外”。仅预览不会改动当前代理。拒绝授权仍可使用手动模式。

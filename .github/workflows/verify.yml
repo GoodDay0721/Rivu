@@ -78,13 +78,14 @@ jobs:
       - name: Verify Windows store companion and 0.4.0 upgrade
         run: |
           ./scripts/build-windows.ps1 -Store
+          ./tests/windows-signature.ps1
           python -B scripts/upgrade_baseline.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node tests/edge-upgrade.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'push'
         with:
-          name: windows-catalog-candidate
+          name: windows-catalog-unsigned
           path: dist/Rivu-Companion-Windows-x64-*.zip*
           if-no-files-found: error
           retention-days: 7
@@ -102,3 +103,46 @@ jobs:
           path: dist/Rivu-Windows-*
           if-no-files-found: error
           retention-days: 7
+
+  provenance:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'GoodDay0721/Rivu'
+    needs: [windows, linux]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-catalog-unsigned
+      - name: Check the Windows archive and extract the executable without running it
+        shell: bash
+        run: |
+          set -euo pipefail
+          packages=(Rivu-Companion-Windows-x64-*.zip)
+          [[ ${#packages[@]} == 1 && -f "${packages[0]}" ]]
+          sha256sum --check --strict "${packages[0]}.sha256"
+          [[ $(unzip -Z1 "${packages[0]}" | grep -Fxc Rivu-Store-Windows.exe) == 1 ]]
+          unzip -p "${packages[0]}" Rivu-Store-Windows.exe > Rivu-Store-Windows.exe
+          test -s Rivu-Store-Windows.exe
+          sha256sum "${packages[0]}" Rivu-Store-Windows.exe >> "$GITHUB_STEP_SUMMARY"
+      - name: Attest the unsigned ZIP and EXE
+        id: provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          create-storage-record: false
+          subject-path: |
+            Rivu-Companion-Windows-x64-*.zip
+            Rivu-Store-Windows.exe
+      - name: Verify both files against this exact workflow and commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+        run: |
+          for file in Rivu-Companion-Windows-x64-*.zip Rivu-Store-Windows.exe; do
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --bundle "$BUNDLE" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/verify.yml" --source-digest "$GITHUB_SHA" \
+              --source-ref "$GITHUB_REF" --deny-self-hosted-runners
+          done
