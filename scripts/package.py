@@ -1,6 +1,6 @@
 """Build Edge review ZIPs, Linux development archive, and store companion sources.
 
-Never changes the installed host. The assigned catalog ID must be supplied separately.
+Never changes the installed host. Production companions are bound to the verified listing.
 """
 import argparse
 import hashlib
@@ -15,6 +15,7 @@ DIST = ROOT / 'dist'
 DEV_ID = 'bjnpegckepbnjppipgalmghbopibmoje'
 DEV_HOST = 'io.github.goodday0721.rivu_dev'
 STORE_HOST = 'io.github.goodday0721.rivu'
+STORE_ID = 'cdjchojehfchbhiehgopgcobnkpgapfp'
 FIRST_DESCRIPTION = '为 Microsoft Edge 普通窗口配置本机 HTTP 代理，指定校园网或局域网地址直连。支持切换配置、离线检查规则和随时暂停。'
 ASSETS = (
     'manifest.json', 'settings.html', 'settings.js', 'popup.html', 'popup.js',
@@ -110,6 +111,15 @@ def store_files(manifest, files):
     m = manifest.copy()
     del m['key'], m['version_name']
     out = files.copy()
+    messages = {'extensionName':{'message':m['name']},
+                'extensionDescription':{'message':m['description']}}
+    m.update(name='__MSG_extensionName__', description='__MSG_extensionDescription__', default_locale='zh_CN')
+    out['_locales/zh_CN/messages.json'] = (json.dumps(messages, ensure_ascii=False, indent=2)+'\n').encode()
+    # A reused unpacked directory can otherwise keep the previous worker and
+    # its manual-only controller alive across a restart.
+    worker = f"worker-{m['version']}.js"
+    m['background'] = {**m['background'],'service_worker':worker}
+    out[worker] = out.pop('worker.js')
     out['manifest.json'] = (json.dumps(m, ensure_ascii=False, indent=2)+'\n').encode()
     controller = out['core/controller.js'].decode()
     if controller.count(DEV_HOST) != 1:
@@ -127,8 +137,8 @@ def store_files(manifest, files):
 
 
 def store_sources(edge_id):
-    if not re.fullmatch('[a-p]{32}', edge_id) or edge_id == DEV_ID:
-        raise ValueError('Supply the 32-letter Microsoft Edge Add-ons ID, not the development ID')
+    if edge_id != STORE_ID or not re.fullmatch('[a-p]{32}', edge_id) or edge_id == DEV_ID:
+        raise ValueError('Only the assigned Rivu catalog identity is supported')
     scoped = {}
     for relative in ['native/linux/host.py', 'native/linux/install.py',
                      'native/windows/go.mod', 'native/windows/go.sum',
@@ -149,6 +159,8 @@ def store_sources(edge_id):
             text = scoped[name].decode()
             for old, new in replacements.items():
                 text = text.replace(old, new)
+            if any(word in text for word in (DEV_ID,DEV_HOST,'Rivu-Dev','rivu-dev')):
+                raise ValueError(f'Development identifier found in {name}')
             scoped[name] = text.encode()
     for name in ('native/linux/host.py','native/linux/install.py','native/windows/protocol.go'):
         if scoped[name].count(('chrome-extension://'+edge_id+'/').encode()) != 1:
@@ -162,7 +174,8 @@ def store_sources(edge_id):
 def main():
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--edge-id', help='Official catalog ID for companion sources only')
+    mode.add_argument('--edge-id', choices=[STORE_ID], help='Verify the assigned Rivu catalog ID')
+    mode.add_argument('--store', action='store_true', help='Include companion sources for the Rivu listing')
     mode.add_argument('--first', action='store_true', help='Build only the standalone first submission')
     args = parser.parse_args()
     m, assets = source()
@@ -175,10 +188,10 @@ def main():
     for name in ['native/linux/host.py','native/linux/install.py','native/linux/README.md','LICENSE','PRIVACY.md']:
         linux[name] = read(ROOT, name)
     archive(f'Rivu-Ubuntu-{version}-preview.zip', linux)
-    if args.edge_id:
-        archive(f'Rivu-Companion-{version}-source-{args.edge_id}.zip',store_sources(args.edge_id))
+    if args.edge_id or args.store:
+        archive(f'Rivu-Companion-{version}-source-{STORE_ID}.zip',store_sources(STORE_ID))
     else:
-        print('Store companions withheld until a catalog ID is assigned.')
+        print('Use --store to include companion sources.')
 
 
 if __name__ == '__main__':

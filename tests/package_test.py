@@ -84,7 +84,14 @@ class Packaging(unittest.TestCase):
         catalog = json.loads(candidate['manifest.json'])
         self.assertNotIn('key', catalog)
         self.assertNotIn('version_name', catalog)
-        self.assertEqual(set(candidate),set(pkg.ASSETS))
+        worker=f"worker-{m['version']}.js"
+        self.assertEqual(catalog['background']['service_worker'],worker)
+        self.assertEqual(m['background']['service_worker'],'worker.js')
+        self.assertEqual(set(candidate),(set(pkg.ASSETS)-{'worker.js'})|{worker,'_locales/zh_CN/messages.json'})
+        self.assertEqual(catalog['default_locale'],'zh_CN')
+        messages=json.loads(candidate['_locales/zh_CN/messages.json'])
+        self.assertEqual(messages[catalog['name'][6:-2]]['message'],'Rivu')
+        self.assertEqual(messages[catalog['description'][6:-2]]['message'],m['description'])
         self.assertEqual(catalog['optional_permissions'],['nativeMessaging'])
         self.assertIn(pkg.STORE_HOST.encode(),candidate['core/controller.js'])
         self.assertIn(pkg.DEV_HOST.encode(),files['core/controller.js'])
@@ -97,12 +104,12 @@ class Packaging(unittest.TestCase):
                 self.assertEqual(z.read('manifest.json'),candidate['manifest.json'])
 
     def test_id_boundary(self):
-        for bad in ('',pkg.DEV_ID,'a'*31,'z'*32,'*','../'+'a'*32):
+        for bad in ('',pkg.DEV_ID,'a'*31,'a'*32,'z'*32,'*','../'+'a'*32):
             with self.assertRaises(ValueError):
                 pkg.store_sources(bad)
-        # A local fixture only. Never sign or distribute a host with this ID.
-        test_id = 'abcdefghijklmnop'*2
-        files=pkg.store_sources(test_id)
+        self.assertEqual(pkg.STORE_ID,'cdjchojehfchbhiehgopgcobnkpgapfp')
+        files=pkg.store_sources(pkg.STORE_ID)
+        self.assertIn(('chrome-extension://'+pkg.STORE_ID+'/').encode(),files['native/windows/protocol.go'])
         for path,data in files.items():
             if path.endswith(('.go','.py')):
                 self.assertNotIn(pkg.DEV_ID.encode(),data)

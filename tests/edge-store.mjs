@@ -11,8 +11,9 @@ const stage=mkdtempSync('.local/review-');
 execFileSync(process.env.PYTHON || 'python',['-m','zipfile','-e',file,stage]);
 const edge=await launch(stage);
 try {
-  const worker=await until(async()=>(await edge.list()).find(t=>t.type==='service_worker' && t.url.endsWith('/worker.js')));
-  const root=worker.url.slice(0,-'worker.js'.length);
+  const script='worker-'+version+'.js';
+  const worker=await until(async()=>(await edge.list()).find(t=>t.type==='service_worker' && t.url.endsWith('/'+script)));
+  const root=worker.url.slice(0,-script.length);
   const tab=await edge.page(root+'settings.html');
   const js=tab.js;
   const read=()=>js('chrome.runtime.sendMessage({type:"read"})');

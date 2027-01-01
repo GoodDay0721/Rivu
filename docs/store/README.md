@@ -1,18 +1,14 @@
-# Rivu 0.4.0 · Microsoft Edge Add-ons 送审准备
+# Rivu 0.5.0 · Microsoft Edge Add-ons 更新准备
 
-**首发请先看[独立版清单](first/README.md)。** 它使用独立的 ZIP、简体中文文案和两张实机截图，填写已有的本机代理端口即可使用。以下材料仅适用于包含可选本机组件的增强版。两种包只择一创建首次草稿，后续在同一商店条目上更新并提高版本号。
-
-## 增强版
-
-**阶段**　用于内部核验和 Partner Center 草稿。未提交，未获商店签名。开发版组件不能用于商店身份。先取得真实产品 ID 并验证两端的配套包，再决定提交审核。
+[0.4.0 独立版](first/README.md)已通过隐藏链接发布。继续使用同一条目 cdjchojehfchbhiehgopgcobnkpgapfp，保持 Hidden。以下是增强版候选材料，尚未送审。
 
 ## 文件与顺序
 
-1. 在项目根目录运行 python scripts/package.py。只向 Partner Center 上传 dist/Rivu-Edge-0.4.0-review.zip。不要上传整个资料包、开发版、公钥、带 exe 的安装包或 Linux 源码。首次试发建议选 Hidden，持有链接的人可以访问，仍须审核。
-2. 以 Partner Center 的实际分配结果为准核对 Edge 扩展 ID。没有 ID 时停留在草稿，不要填入开发 ID 或临时测试值。若当前流程在发布后才返回 ID，先和微软确认依赖外部组件的审核方式，不要承诺组件已可用。
-3. 确认后使用 python scripts/package.py --edge-id 加上实际 32 位 ID。额外生成 Rivu-Companion-版本-source-ID.zip。仅在隔离目录解压，Windows 在 native/windows 中执行 go mod verify、go test ./... 和 go vet ./...，再用 go build -trimpath -buildvcs=false -ldflags="-s -w -H=windowsgui" -o Rivu-Windows.exe . 构建。随程序附带 MIT、Go、x/sys 许可及隐私说明。Ubuntu 在清洁测试机使用生成目录中的 native/linux/host.py 与 install.py。分发前验证安装、卸载、校验值、发布者身份和文件签名。
-4. 在正式身份中验证拒绝授权、预览、启用、重启、暂停、拔除组件和撤销授权，核对 Windows 与 Ubuntu 商店版清单只允许正式来源。确保正式组件的可信下载地址已写入 docs/Store-Companion.md，完成后再交付审核。维护独立发布日志，商店扩展更新通过 Partner Center 分发。
-5. 首发只使用简体中文界面，中文介绍见 listing-zh-CN.md，英文草稿供额外语言和审核参考。清单介绍为实际短描述。建议分类为生产效率，最终按后台可选类别决定。
+1. 在 Windows x64 仓库根目录运行 `./scripts/build-windows.ps1 -Store`。只有 dist/Rivu-Edge-0.5.0-review.zip 用于扩展更新。不要上传公钥、组件、源码或开发版。独立版生成脚本仅用于回归。
+2. Windows 组件位于 Rivu-Companion-Windows-x64-0.5.0.zip，目前未签名。确认分发方式、文件签名和最终校验值，提供稳定的可信下载链接，更新 [安装说明](../Store-Companion.md)。以最终分发包复测安装、授权、撤销和卸载。
+3. Linux 负责人使用 Rivu-Companion-0.5.0-source-ID.zip 中的 native/linux 验证商店来源、安装和移除。在通过验证前，请勿承诺已支持 Linux 商店版自动识别。核对介绍、审核说明和截图与实际支持范围一致。
+4. 核对新增的可选权限 nativeMessaging、隐私声明和审核员测试路径。使用商店实际分发的版本复查旧版配置迁移。仓库验证使用隔离环境加载解压包。
+5. 继续使用简体中文界面，中文介绍见 listing-zh-CN.md，英文草稿供额外语言和审核参考。清单介绍为实际短描述。建议分类为生产效率，最终按后台可选类别决定。
 6. 标志使用 assets/logo.png，300 × 300。小图和大图分别为 tile-small.png 和 tile-large.png，尺寸 440 × 280、1400 × 560。三张真实截图均为 1280 × 800，使用测试配置。可在 Windows 运行 node scripts/store-art.mjs 重新生成。
 
 ## 权限与隐私填报草稿

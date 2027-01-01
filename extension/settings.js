@@ -80,8 +80,23 @@ function candidate(enabled) {
   return validate(cfg);
 }
 // #if companion
+const grant={permissions:['nativeMessaging']};
+function clearPreview() {
+  preview=null;
+  $('original').hidden=true;
+  $('origins').textContent='';
+  $('previewResult').textContent='';
+  $('diff').textContent='';
+}
+async function renderGrant() {
+  const granted=await chrome.permissions.contains(grant);
+  $('preview').textContent=granted?'预览现有例外':'授权并预览现有例外';
+  $('revoke').hidden=!granted;
+  if (!granted) clearPreview();
+}
 async function permission() {
-  if (!await chrome.permissions.request({permissions:['nativeMessaging']})) throw new Error('未授权，已保留当前配置。仍可使用手动模式。');
+  if (!await chrome.permissions.request(grant)) throw new Error('未授权，已保留当前配置。仍可使用手动模式。');
+  await renderGrant();
 }
 // #endif
 async function save(enabled) {
@@ -108,6 +123,9 @@ const init=async()=>{
   $('guide').hidden=$('preview').disabled=!supported;
   $('guide').href+='/blob/main/'+(os==='win'?'docs/Windows-Preview.md':'native/linux/README.md');
   document.querySelector('[value="auto"]').disabled=!supported;
+  chrome.permissions.onRemoved.addListener(()=>renderGrant());
+  chrome.permissions.onAdded.addListener(()=>renderGrant());
+  await renderGrant();
   // #endif
   load(await send('read'));
   watch(snapshot=>{
@@ -121,6 +139,7 @@ const init=async()=>{
   for(const id of ['name','rules','port']) $(id).oninput=edit;
   // #if companion
   for(const input of document.querySelectorAll('[name=mode]')) input.onchange=()=>{
+    clearPreview();
     draft.mode=input.value;
     draw();
     feedback('点击保存后更改才会生效。');
@@ -163,13 +182,27 @@ const init=async()=>{
   };
   $('host').onkeydown=e=>{if(e.key==='Enter') $('check').click();};
   // #if companion
+  $('revoke').onclick=async()=>{
+    try {
+      const latest=await send('read');
+      if (latest.settings.enabled && latest.settings.mode==='auto') {
+        const paused=await send('save',{settings:{...latest.settings,enabled:false},revision:latest.revision});
+        if (revision===latest.revision) {saved=paused.settings;revision=paused.revision;}
+      }
+      await chrome.permissions.remove(grant);
+      await renderGrant();
+      if (await chrome.permissions.contains(grant)) throw new Error('未能撤销授权，请检查扩展管理页面。');
+      feedback('已撤销本机通信授权。手动模式仍可使用。');
+    } catch(err){feedback(err.message,true);}
+  };
   $('preview').onclick=async()=>{
-    $('original').hidden=true;
-    preview=null;
+    clearPreview();
     try {
       await permission();
       $('previewResult').textContent='正在读取本机代理…';
-      preview=await send('preview');
+      const result=await send('preview');
+      if (!await chrome.permissions.contains(grant) || draft.mode!=='auto') return;
+      preview=result;
       $('previewResult').textContent=preview.kind==='active'?
         '本机端口 '+preview.port+' · 原有例外 '+preview.bypass.length+' 条':detail(preview);
       if(preview.kind==='active'){

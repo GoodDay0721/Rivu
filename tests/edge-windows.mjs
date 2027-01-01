@@ -50,8 +50,8 @@ try {
         if(name!=='io.github.goodday0721.rivu_dev') throw new Error('Unexpected host');
         let closed=false;
         return {
-          onMessage:{addListener:cb=>setTimeout(()=>{if(!closed)cb(packet)},30)},
-          onDisconnect:{addListener:()=>{}},
+          onMessage:{addListener:cb=>setTimeout(()=>{if(!closed)cb(packet)},30),removeListener:()=>{}},
+          onDisconnect:{addListener:()=>{},removeListener:()=>{}},
           disconnect(){closed=true;}
         };
       };

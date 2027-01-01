@@ -12,7 +12,10 @@ const manual={...defaults(),enabled:true,port:5002};
 function fixture(config,grant=true,timeout=5000,backoffs=[]) {
   let saved={config}, info=system;
   const ports=[],logs=[],history=[];
-  const event=()=>{let callback;return {addListener:f=>callback=f,emit:(...args)=>callback(...args)};};
+  const event=()=>{const callbacks=new Set();return {
+    addListener:f=>callbacks.add(f),removeListener:f=>callbacks.delete(f),
+    emit:(...args)=>[...callbacks].forEach(f=>f(...args))
+  };};
   const api={
     permissions:{contains:async()=>grant},
     storage:{local:{get:async()=>saved,set:async v=>{saved=v;}}},
@@ -51,6 +54,59 @@ test('clean profile stays paused, no native host launched, no implicit approval'
   assert.ok((await f.save(auto)).error);
   assert.equal(f.ports.length,0);
   assert.deepEqual(f.logs,[]);
+});
+
+test('manual to automatic waits for a usable packet, then adopts the same live port',async()=>{
+  const f=fixture(manual);
+  await f.c.init();
+  const pending=f.save({...auto,port:manual.port});
+  await wait(1);
+  assert.deepEqual(f.logs,['apply']);
+  assert.equal(f.store().config.mode,'manual');
+  f.ports[0].onMessage.emit(active);
+  assert.equal((await pending).status.kind,'active');
+  assert.equal(f.ports.length,1);
+  assert.deepEqual(f.logs,['apply','apply']);
+  assert.equal(f.get().value.rules.singleProxy.port,active.port);
+  assert.equal(f.store().config.port,manual.port);
+  await f.send({...active,port:6789});
+  assert.equal(f.get().value.rules.singleProxy.port,6789);
+  f.ports[0].onDisconnect.emit();
+  assert.equal((await f.read()).status.kind,'offline');
+  assert.deepEqual(f.get(),system);
+});
+
+test('failed upgrade never replaces an active manual setup',async()=>{
+  for(const reason of ['absent','deny','timeout','throw','invalid','off','storage','revoke','overflow']){
+    const f=fixture(manual,reason!=='deny',30);
+    await f.c.init();
+    if(reason==='throw') f.api.runtime.connectNative=()=>{throw Error('unavailable');};
+    if(reason==='storage') f.api.storage.local.set=async()=>{throw Error('full');};
+    const pending=f.save(auto);
+    await wait(1);
+    if(reason==='revoke') f.setGrant(false);
+    if(reason==='absent') f.ports[0].onDisconnect.emit();
+    if(['storage','revoke'].includes(reason)) f.ports[0].onMessage.emit(active);
+    if(reason==='overflow') f.ports[0].onMessage.emit({...active,bypass:Array(512).fill('localhost')});
+    if(['invalid','off'].includes(reason)) f.ports[0].onMessage.emit({v:1,kind:reason});
+    assert.ok((await pending).error,reason);
+    assert.deepEqual(f.logs,['apply'],reason);
+    assert.deepEqual(f.store().config,manual);
+    assert.equal(f.get().value.rules.singleProxy.port,manual.port);
+    assert.ok(f.ports.every(p=>p.disconnected));
+  }
+});
+
+test('a pending handover cannot defeat a pause or concurrent edit',async()=>{
+  const f=fixture(manual);
+  await f.c.init();
+  const pending=f.save(auto);
+  await wait(1);
+  assert.equal((await f.save({...manual,enabled:false})).status.kind,'paused');
+  f.ports[0].onMessage.emit(active);
+  assert.ok((await pending).error);
+  assert.deepEqual(f.get(),system);
+  assert.ok(f.ports[0].disconnected);
 });
 test('manual mode survives ungranted native permission, stale writes rejected',async()=>{
   const f=fixture(undefined,false);

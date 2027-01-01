@@ -1,4 +1,11 @@
-# Windows 与 Ubuntu · 0.4.0 验证记录
+# Windows 0.5.0 候选版验证
+
+- 运行 `./scripts/build-windows.ps1 -Store`、`python -B scripts/upgrade_baseline.py` 和 `node tests/edge-upgrade.mjs`。需有 0.4.0 对应的 Git 历史。自动测试使用隔离 Edge 目录和临时扩展身份，只验证手动配置升级、未授权行为及本机程序的来源检查。
+- 本机复测可将 RIVU_BASELINE 指向首发 ZIP。将 Partner Center 中的扩展公钥放入忽略的 .local/catalog-public.txt，增加 `--catalog` 校验商店 ID。指定 `--interactive` 时需安装匹配的测试组件并亲自授权。可另加 `--campus` 测试校园入口。完成后卸载测试组件。
+- Windows 11 实测分两轮完成。使用商店公钥的解压副本执行扩展重载后，配置、端口和启用状态保留，未自动获得新权限。直接覆盖文件并重启曾遇到旧后台脚本缓存。正式签名更新仍待验证。
+- 真实授权后在同一隔离配置中重启验证。自动识别保留 17 条原有例外，学在浙大、智云课堂和统一认证入口直连，外部对照经本机代理。再次重启、暂停与恢复、撤销授权和切回手动通过。卸载后用户级注册和安装目录已移除。未验证登录后视频或 Linux 商店组件。
+
+## 0.4.0 历史记录
 
 Windows 已从 0.3 的快照回放推进至真实授权与本机通信。Ubuntu 维护者的 GNOME 集成报告见[平台记录](../native/linux/README.md)。GitHub Actions 在 Ubuntu 上跑内存后端的组件测试，不能代替 GNOME 桌面联测。
 

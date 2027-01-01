@@ -2,9 +2,9 @@
 
 在 Microsoft Edge 普通窗口为本机代理配置直连例外。适用于已连接本地网络，想继续使用现有代理访问其他网站的人。Rivu 不提供代理服务器、VPN 或校园网访问权。
 
-**0.4.0 · Windows 和 Ubuntu 开发预览**　[开发计划](docs/Rivu-Development-Plan.md) · [测试记录](docs/Validation.md) · [Ubuntu 试用和验证](native/linux/README.md) · [隐私说明](PRIVACY.md) · [MIT](LICENSE)
+**0.5.0 · 开发预览**　[开发计划](docs/Rivu-Development-Plan.md) · [测试记录](docs/Validation.md) · [Ubuntu 试用和验证](native/linux/README.md) · [隐私说明](PRIVACY.md) · [MIT](LICENSE)
 
-**商店首发候选**　[独立版](docs/store/first/README.md)仅需本机 HTTP 代理端口，无需 Rivu 本机组件。下图和本仓库中的开发预览还包含可选的自动识别。两种构建都尚未在商店发布。
+**[安装商店版 0.4.0](https://microsoftedge.microsoft.com/addons/detail/rivu/cdjchojehfchbhiehgopgcobnkpgapfp)**　通过链接安装，手动填写本机 HTTP 代理端口即可使用。下图展示开发版。0.5.0 候选版增加[可选本机组件](docs/Store-Companion.md)，尚未送审。
 
 ![Rivu 设置页，示例端口和浙大配置](docs/store/assets/01-setup.png)
 
@@ -18,7 +18,7 @@
 
 可以新建、切换、编辑和删除配置。内置浙江大学和空白模板。支持精确域名、子域通配符、IPv4 和网段。匹配预览仅核对草稿，不发送网络请求。网段规则只针对网址中的 IP 字面量；企业策略、系统路由、强制隧道和 DNS 仍然生效。尚无 Wi-Fi 自动切换或联网诊断。
 
-## 试用
+## 开发版试用
 
 1. 请用**独立的 Edge 测试配置**。保留日常的 ZJU-Edge，不要在同一配置中同时启用两个代理扩展。
 2. 克隆仓库或解压源码，在 edge://extensions/ 打开开发人员模式，选择“加载解压缩的扩展”，选中仓库中的 **extension** 目录。纯扩展无需构建和额外依赖。
@@ -33,7 +33,7 @@
 - Windows 在仓库根目录运行 `./scripts/build-windows.ps1`，会校验依赖、运行单元测试和 go vet，并将预览 ZIP 及 SHA-256 输出到 dist。二进制未签名，源码仓库不跟踪本地构建产物。
 - 隔离 Edge 测试与真实注册验证步骤见 [验证说明](docs/Validation.md)。[M0 记录](docs/M0.md) 说明启动时的旧代理残留与可选权限决策。
 - [GitHub Actions](https://github.com/GoodDay0721/Rivu/actions/workflows/verify.yml) 在推送主分支及提交合并申请时验证 Windows 和 Ubuntu。成功的主分支构建保留 7 天。下载后核对内层 ZIP 和 SHA-256，再将它解压到固定目录。
-- Python 3.11+ 运行 `python scripts/package.py --first` 仅生成独立版商店 ZIP。运行 `python scripts/package.py` 生成 Ubuntu 预览包和增强版候选 ZIP。仅开发版与当前本机组件配套。请阅读[商店提交清单](docs/store/README.md)。
+- 安装 Python 3.11+ 后，在 Windows 运行 `./scripts/build-windows.ps1 -Store` 生成增强版候选 ZIP、商店组件源码和 Windows 组件。开发版组件与商店版组件分别校验扩展来源。请阅读[商店提交清单](docs/store/README.md)。
 
 | 位置 | 职责 |
 |---|---|

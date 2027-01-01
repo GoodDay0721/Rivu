@@ -101,7 +101,11 @@ export function createController(api, notify, timeout=6000, backoffs=[1200,3500,
     if (!eligible(info) || !eligible(await get())) return publish({kind:'conflict'});
     if (!await api.permissions.contains(grant)) return publish({kind:'permission'});
     publish({kind:'checking'});
-    const active=api.runtime.connectNative(HOST);
+    watchHost(api.runtime.connectNative(HOST),attempt);
+    // #endif
+  }
+  // #if companion
+  function watchHost(active,attempt=0) {
     pipe=active;
     const gone=()=>enqueue(async()=>{
       if (pipe!==active) return;
@@ -115,7 +119,7 @@ export function createController(api, notify, timeout=6000, backoffs=[1200,3500,
         }),backoffs[attempt]);
       }
     });
-    timer=setTimeout(gone,timeout);
+    if (!raw) timer=setTimeout(gone,timeout);
     active.onDisconnect.addListener(()=>{
       void api.runtime.lastError;
       if (pipe===active) gone();
@@ -126,8 +130,8 @@ export function createController(api, notify, timeout=6000, backoffs=[1200,3500,
       raw=data??{};
       await reconcile();
     }));
-    // #endif
   }
+  // #endif
   async function init() {
     const saved=await api.storage.local.get(['config','revision']);
     if (saved.config!==undefined) {
@@ -137,7 +141,7 @@ export function createController(api, notify, timeout=6000, backoffs=[1200,3500,
     }
     await start();
   }
-  async function dispatch(msg) {
+  async function dispatch(msg,candidate) {
     if (msg.type==='read') return read();
     if (msg.type==='retry') {await start(); return read();}
     if (msg.type!=='save') return {error:'命令无效'};
@@ -149,17 +153,37 @@ export function createController(api, notify, timeout=6000, backoffs=[1200,3500,
     if (next.enabled && next.mode==='auto' && !await api.permissions.contains(grant)) {
       return {error:'增强模式尚未获准访问本机组件，请在设置中授权'};
     }
+    if (next.enabled && next.mode==='auto' && cfg.enabled && cfg.mode==='manual') {
+      if (!candidate?.connected) return {error:'本机组件未连接，已保留当前手动配置。请检查组件安装后重试。'};
+      const result=plan(next,candidate.data);
+      if (!['apply','covered'].includes(result.kind)) {
+        return {error:'本机代理已关闭或设置不受支持，已保留当前手动配置。'};
+      }
+    }
     // #endif
     const key=crypto.randomUUID();
-    await api.storage.local.set({config:next,revision:key});
     // #if companion
     const reuse=pipe && cfg.enabled && next.enabled && next.mode==='auto';
+    if (candidate) {
+      // From here on, updates are queued behind this save, including disconnects.
+      candidate.detach();
+      disconnect();
+      raw=candidate.data;
+      watchHost(candidate.port);
+    }
     // #endif
+    try { await api.storage.local.set({config:next,revision:key}); }
+    catch {
+      // #if companion
+      if (candidate) disconnect();
+      // #endif
+      return {error:'无法保存配置，已保留原设置。'};
+    }
     cfg=next;
     broken=false;
     revision=key;
     // #if companion
-    if (reuse) {
+    if (reuse || candidate) {
       await reconcile();
       return read();
     }
@@ -168,29 +192,41 @@ export function createController(api, notify, timeout=6000, backoffs=[1200,3500,
     return read();
   }
   // #if companion
-  // A preview never writes proxy settings or stores the list of system exceptions.
-  async function preview() {
-    if (!await api.permissions.contains(grant)) return {kind:'permission'};
-    if (pipe && raw) return parseSnapshot(raw);
-    return new Promise(resolve=>{
-      const port=api.runtime.connectNative(HOST);
-      let done=false;
-      function finish(result) {
-        if (done) return;
-        done=true;
-        clearTimeout(deadline);
-        port.disconnect();
-        resolve(result);
-      }
-      const deadline=setTimeout(()=>finish({kind:'offline'}),timeout);
-      port.onMessage.addListener(msg=>finish(parseSnapshot(msg)));
-      port.onDisconnect.addListener(()=>{void api.runtime.lastError;finish({kind:'offline'});});
-    });
+  // Wait outside the serializer. A slow host must never block a manual pause.
+  // Keep the port alive until the handover so no extra process or proxy reset is needed.
+  async function probe(msg) {
+    if (!await api.permissions.contains(grant)) return msg?
+      {error:'尚未授权本机通信，已保留当前配置。'}:{kind:'permission'};
+    if (!msg && pipe && raw) return parseSnapshot(raw);
+    let port;
+    try { port=api.runtime.connectNative(HOST); }
+    catch { return msg?{error:'无法连接本机组件，已保留当前配置。'}:{kind:'offline'}; }
+    let ready;
+    const first=new Promise(resolve=>{ready=resolve;});
+    const candidate={port,connected:true,data:null,detach(){
+      port.onMessage.removeListener(packet);
+      port.onDisconnect.removeListener(gone);
+    }};
+    function packet(data) {candidate.data=data;ready();}
+    function gone() {void api.runtime.lastError;candidate.connected=false;ready();}
+    port.onMessage.addListener(packet);
+    port.onDisconnect.addListener(gone);
+    const deadline=setTimeout(gone,timeout);
+    try {
+      await first;
+      clearTimeout(deadline);
+      if (!msg) return candidate.connected?parseSnapshot(candidate.data):{kind:'offline'};
+      return await enqueue(()=>dispatch(msg,candidate));
+    } finally {
+      if (pipe!==port) {candidate.detach();port.disconnect();}
+    }
   }
   // #endif
   function request(msg) {
     // #if companion
-    if (msg.type==='preview') return preview();
+    if (msg.type==='preview') return probe();
+    if (msg.type==='save' && msg.revision===revision && cfg.enabled && cfg.mode==='manual'
+        && msg.settings?.enabled===true && msg.settings.mode==='auto') return probe(msg);
     // #endif
     return enqueue(()=>dispatch(msg));
   }
